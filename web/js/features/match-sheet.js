@@ -1,8 +1,10 @@
 /**
- * Sheet de um match: quem é, entrar no grupo (sp_converter_match_em_participacao)
+ * Sheet de um match: quem é, a participação no grupo (sp_converter_match_em_participacao)
  * e o histórico de situação desse match (Log_Match).
+ *   perfil de músico + match com grupo → "Entrar no grupo" (a função é a sua)
+ *   perfil de grupo + match com músico → "Adicionar ao grupo" (a função é a do músico)
  */
-import { matchById, groupById, me } from '../core/state.js';
+import { matchById, groupById, musicianById, me, isGroupProfile } from '../core/state.js';
 import { esc, errorMessage } from '../core/format.js';
 import { haptic } from '../core/motion.js';
 import * as repo from '../core/repo.js';
@@ -15,36 +17,65 @@ import { announce } from '../ui/toast.js';
 import { setBusy } from '../ui/busy.js';
 import { logRow } from './rows.js';
 import { openGroupSheet } from './group-sheet.js';
+import { openMusicianSheet } from './musician-sheet.js';
 
-const STATUS_NOTE = {
-  Convertido: 'Você faz parte deste grupo',
-  Encerrado: 'Este match foi encerrado',
-  Pendente: 'Aguardando o grupo',
-};
+/** Textos de cada lado da participação: quem entra é sempre o músico. */
+function wording(match) {
+  if (isGroupProfile()) {
+    return {
+      label: `Função de ${match.name} no grupo`,
+      button: 'Adicionar ao grupo',
+      done: `${match.name} entrou no grupo`,
+      role: musicianById(match.otherId)?.category ?? '',
+      notes: { Convertido: 'Faz parte do grupo', Encerrado: 'Este match foi encerrado', Pendente: 'Aguardando o músico' },
+    };
+  }
+  return {
+    label: 'Sua função no grupo',
+    button: 'Entrar no grupo',
+    done: 'Você entrou no grupo',
+    role: me()?.category ?? '',
+    notes: { Convertido: 'Você faz parte deste grupo', Encerrado: 'Este match foi encerrado', Pendente: 'Aguardando o grupo' },
+  };
+}
+
+/** A participação só existe entre um músico e um grupo. */
+const canJoin = (match) => (isGroupProfile() ? !match.otherIsGroup : match.otherIsGroup);
 
 function convertBlock(match) {
-  if (!match.otherIsGroup) return '';
+  if (!canJoin(match)) return '';
+  const text = wording(match);
   if (match.status !== 'Ativo') {
     const check = match.status === 'Convertido' ? icon('check') : '';
-    return `<p class="detail-note">${check}${esc(STATUS_NOTE[match.status] ?? match.status)}</p>`;
+    return `<p class="detail-note">${check}${esc(text.notes[match.status] ?? match.status)}</p>`;
   }
-  // A função vem preenchida com a categoria do perfil: o sistema já sabe, a pessoa só confirma.
+  // A função vem preenchida com a categoria do músico: o sistema já sabe, a pessoa só confirma.
   return `
     <form class="convert" data-convert-form novalidate>
       <div>
-        <label class="field-label" for="role-${match.id}">Sua função no grupo</label>
+        <label class="field-label" for="role-${match.id}">${esc(text.label)}</label>
         <input class="field" id="role-${match.id}" name="role" maxlength="100" autocomplete="off" enterkeyhint="go"
-               placeholder="Ex.: Guitarrista" value="${esc(me()?.category ?? '')}" aria-describedby="role-error-${match.id}">
+               placeholder="Ex.: Guitarrista" value="${esc(text.role)}" aria-describedby="role-error-${match.id}">
         <p class="field-error" id="role-error-${match.id}" hidden></p>
       </div>
-      <button class="btn btn-primary btn-block" type="submit"><span>Entrar no grupo</span></button>
+      <button class="btn btn-primary btn-block" type="submit"><span>${esc(text.button)}</span></button>
     </form>`;
+}
+
+/** Link para o perfil de quem está do outro lado do match. */
+function otherLink(match) {
+  if (match.otherIsGroup) {
+    const group = groupById(match.otherId);
+    return group ? { title: 'Grupo', label: 'Ver perfil do grupo', attrs: `data-open-group="${group.id}"`, icon: 'users' } : null;
+  }
+  const musician = musicianById(match.otherId);
+  return musician ? { title: 'Músico', label: 'Ver perfil do músico', attrs: `data-open-musician="${musician.id}"`, icon: 'person' } : null;
 }
 
 export function openMatchSheet(matchId) {
   const match = matchById(matchId);
   if (!match) return null;
-  const group = match.otherIsGroup ? groupById(match.otherId) : null;
+  const link = otherLink(match);
   const body = `
     <div class="match-head">
       ${avatar(match.otherId, match.name, { size: 'md' })}
@@ -53,7 +84,7 @@ export function openMatchSheet(matchId) {
       <div data-status>${statusPill(match.status)}</div>
     </div>
     <div data-convert>${convertBlock(match)}</div>
-    ${group ? `<h3 class="section-title">Grupo</h3>${list([row({ leading: rowIcon('users', 'var(--color-super)'), title: 'Ver perfil do grupo', chevron: true, attrs: `data-open-group="${group.id}"` })], { compact: true })}` : ''}
+    ${link ? `<h3 class="section-title">${link.title}</h3>${list([row({ leading: rowIcon(link.icon, 'var(--color-super)'), title: link.label, chevron: true, attrs: link.attrs })], { compact: true })}` : ''}
     <h3 class="section-title">Histórico</h3>
     <div data-log>${skeletonList(2)}</div>`;
 
@@ -64,8 +95,10 @@ export function openMatchSheet(matchId) {
     convert(sheet, match, event.target);
   });
   sheet.el.addEventListener('click', (event) => {
-    const target = event.target.closest('[data-open-group]');
-    if (target) openGroupSheet(Number(target.dataset.openGroup));
+    const group = event.target.closest('[data-open-group]');
+    if (group) openGroupSheet(Number(group.dataset.openGroup));
+    const musician = event.target.closest('[data-open-musician]');
+    if (musician) openMusicianSheet(Number(musician.dataset.openMusician));
   });
   fillLog(sheet, match);
   return sheet;
@@ -81,7 +114,7 @@ async function convert(sheet, match, form) {
     error.hidden = false;
   };
   const role = input.value.trim();
-  if (!role) { showError('Escreva sua função. Ex.: Guitarrista'); input.focus(); return; }
+  if (!role) { showError('Escreva a função. Ex.: Guitarrista'); input.focus(); return; }
 
   input.removeAttribute('aria-invalid');
   error.hidden = true;
@@ -89,11 +122,12 @@ async function convert(sheet, match, form) {
   try {
     await repo.convert(match.id, role);
     if (!sheet.isOpen) return;
+    const done = wording(match).done;
     sheet.el.querySelector('[data-convert]').innerHTML =
-      `<div class="convert-done"><span class="check-badge is-new">${icon('check')}</span><p>Você entrou no grupo</p></div>`;
+      `<div class="convert-done"><span class="check-badge is-new">${icon('check')}</span><p>${esc(done)}</p></div>`;
     sheet.el.querySelector('[data-status]').innerHTML = statusPill('Convertido');
     haptic(12);
-    announce(`Você entrou no grupo ${match.name}`);
+    announce(isGroupProfile() ? done : `Você entrou no grupo ${match.name}`);
     fillLog(sheet, match);
   } catch (err) {
     setBusy(button, false);

@@ -1,5 +1,5 @@
 /** Sheet de detalhes de um grupo. Abre do card, das vagas e dos matches. */
-import { state, groupById } from '../core/state.js';
+import { state, groupById, isGroupProfile } from '../core/state.js';
 import { DECISIONS, DECISION_ORDER } from '../core/domain.js';
 import { esc } from '../core/format.js';
 import { openSheet } from '../ui/sheet.js';
@@ -10,8 +10,9 @@ import { coverArt, typePill } from '../ui/group-art.js';
 import { groupDetails, fillMembers } from './group-details.js';
 import { requestDecision } from './swipe.js';
 
-/** Rodapé: os mesmos botões do deck, ou o que já foi decidido. */
+/** Rodapé: os mesmos botões do deck, ou o que já foi decidido. Grupo não avalia grupo. */
 function footFor(group) {
+  if (isGroupProfile()) return '';
   const decided = state.decisions.get(group.id);
   if (decided || group.swiped) {
     return `<p class="detail-note">${icon('check')}${decided ? DECISIONS[decided].done : 'Você já avaliou este grupo'}</p>`;

@@ -171,6 +171,41 @@ public class ViewsFuncoesDAO extends BaseDAO {
                 result -> result.getDouble("taxa")).get(0);
     }
 
+    /** Musico que combina com uma vaga do grupo, vindo de vw_recomendacao_vagas. */
+    public record Candidato(int idMusico, String musico, String nivel, String generosEmComum,
+                            int qtdGenerosEmComum) {
+    }
+
+    // =====================================================
+    // CONSULTA: musicos que combinam com uma vaga (perfil de grupo)
+    // Conceito: SELECT sobre view (vw_recomendacao_vagas) filtrada
+    //           pela vaga, a mesma view das vagas recomendadas lida
+    //           do outro lado
+    // Pergunta que responde: "Quais musicos tem genero em comum
+    // com o grupo e nivel para esta vaga, e ainda nao sao
+    // integrantes?" A regra fica so na view, sem copia em Java.
+    // =====================================================
+    private static final String SQL_CANDIDATOS_VAGA = """
+            SELECT id_musico,
+                   musico,
+                   nivel_experiencia,
+                   generos_em_comum,
+                   qtd_generos_em_comum
+              FROM vw_recomendacao_vagas
+             WHERE id_vaga = ?
+             ORDER BY qtd_generos_em_comum DESC, musico
+            """;
+
+    public List<Candidato> candidatosDaVaga(int idVaga) throws SQLException {
+        return query(SQL_CANDIDATOS_VAGA, statement -> statement.setInt(1, idVaga),
+                result -> new Candidato(
+                        result.getInt("id_musico"),
+                        result.getString("musico"),
+                        result.getString("nivel_experiencia"),
+                        result.getString("generos_em_comum"),
+                        result.getInt("qtd_generos_em_comum")));
+    }
+
     /** Escapa % e _ para que o texto digitado seja procurado literalmente no LIKE. */
     private static String escaparLike(String texto) {
         return texto.replace("!", "!!").replace("%", "!%").replace("_", "!_");

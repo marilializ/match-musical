@@ -35,6 +35,12 @@ export const api = {
   matchLog: (user, { match = '', situacao = '' } = {}) => request(`/api/matches/log?${query({ user, match, situacao })}`),
   /** sp_converter_match_em_participacao */
   convert: (user, match, role) => request('/api/matches/convert', { method: 'POST', body: { user, match, role } }),
+  /** Cadastro sem senha: Usuario + Musico, ou Usuario + Grupo_Musical + subtipo + primeira Vaga */
+  createProfile: (data) => request('/api/profiles', { method: 'POST', body: data }),
+  /** INSERT em Vaga pelo perfil de grupo */
+  openVacancy: (user, { funcao, nivel = '', descricao = '' }) => request('/api/vacancies', { method: 'POST', body: { user, funcao, nivel, descricao } }),
+  /** vw_recomendacao_vagas lida pelo grupo: músicos que combinam com uma vaga dele */
+  candidates: (user, vaga) => request(`/api/vacancies/candidates?${query({ user, vaga })}`),
   /** sp_sincronizar_situacao_grupos */
   syncGroups: () => request('/api/groups/sync', { method: 'POST', body: {} }),
   /** Painel: indicadores e os 6 gráficos (DashboardDAO), com filtros opcionais */

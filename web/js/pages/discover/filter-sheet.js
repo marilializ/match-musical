@@ -1,6 +1,10 @@
-/** Filtros do Descobrir: tipo de grupo + busca. Aplicam na hora; o botão mostra quantos sobram. */
-import { state, deckGroups, filterActive } from '../../core/state.js';
-import { GROUP_TYPES } from '../../core/domain.js';
+/**
+ * Filtros do Descobrir. Aplicam na hora; o botão mostra quantos sobram.
+ *   perfil de músico → tipo de grupo + busca
+ *   perfil de grupo  → todos os músicos ou só os que combinam com as vagas + busca
+ */
+import { state, deckItems, filterActive, isGroupProfile, available } from '../../core/state.js';
+import { GROUP_TYPES, FIT_FILTER } from '../../core/domain.js';
 import { emit } from '../../core/events.js';
 import { plural } from '../../core/format.js';
 import { openSheet } from '../../ui/sheet.js';
@@ -8,9 +12,16 @@ import { segmented, selectSegment } from '../../ui/segmented.js';
 import { searchField } from '../../ui/search-field.js';
 
 export function openFilterSheet() {
+  const group = isGroupProfile();
+  // "Combinam" vem de vw_recomendacao_vagas: sem a view, só a busca.
+  const segments = group
+    ? (available('vw_recomendacao_vagas') ? [['Todos', 'Todos'], [FIT_FILTER, 'Combinam com suas vagas']] : [])
+    : GROUP_TYPES.map((type) => [type, type]);
   const body = `
-    ${segmented({ name: 'tipo', label: 'Tipo de grupo', options: GROUP_TYPES.map((type) => [type, type]), selected: state.filter.type })}
-    ${searchField({ id: 'filter-q', label: 'Buscar grupo', placeholder: 'Cidade, gênero ou nome', value: state.filter.q, enterkeyhint: 'done' })}`;
+    ${segments.length ? segmented({ name: 'tipo', label: group ? 'Quais músicos' : 'Tipo de grupo', options: segments, selected: state.filter.type }) : ''}
+    ${group
+      ? searchField({ id: 'filter-q', label: 'Buscar músico', placeholder: 'Instrumento, gênero ou cidade', value: state.filter.q, enterkeyhint: 'done' })
+      : searchField({ id: 'filter-q', label: 'Buscar grupo', placeholder: 'Cidade, gênero ou nome', value: state.filter.q, enterkeyhint: 'done' })}`;
   const foot = `
     <button class="btn btn-primary btn-block" type="button" data-filter-done></button>
     <button class="btn btn-plain btn-block" type="button" data-filter-clear>Limpar filtros</button>`;
@@ -23,8 +34,9 @@ export function openFilterSheet() {
 
   const apply = () => {
     emit('deck');
-    const count = deckGroups().length;
-    done.textContent = count ? `Ver ${plural(count, 'grupo', 'grupos')}` : 'Nenhum grupo';
+    const count = deckItems().length;
+    const [one, many] = group ? ['músico', 'músicos'] : ['grupo', 'grupos'];
+    done.textContent = count ? `Ver ${plural(count, one, many)}` : `Nenhum ${one}`;
     clear.hidden = !filterActive();
   };
   apply();
@@ -36,7 +48,7 @@ export function openFilterSheet() {
     if (event.target.closest('[data-filter-clear]')) {
       state.filter = { type: 'Todos', q: '' };
       input.value = '';
-      selectSegment(types, 'Todos');
+      if (types) selectSegment(types, 'Todos');
       apply();
     }
   });

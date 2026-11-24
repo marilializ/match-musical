@@ -4,7 +4,7 @@
  * Otimista: a decisão vale na tela no mesmo instante; o banco grava depois.
  * Se o banco recusar, a decisão é desfeita e o card volta (evento swipe:reverted).
  */
-import { state, groupById } from '../core/state.js';
+import { state, targetById, displayName, isGroupProfile } from '../core/state.js';
 import { emit } from '../core/events.js';
 import { store, KEYS } from '../core/store.js';
 import { DECISIONS } from '../core/domain.js';
@@ -27,22 +27,28 @@ export function requestDecision(groupId, decision) {
  * Registra a decisão.
  * @param confirm  mostrar aviso de confirmação (quando não houve card voando para confirmar)
  */
-export async function commitDecision(groupId, decision, { confirm = false } = {}) {
-  const group = groupById(groupId);
-  if (!group) return;
-  state.decisions.set(group.id, decision);
+export async function commitDecision(targetId, decision, { confirm = false } = {}) {
+  const target = targetById(targetId); // grupo (perfil de músico) ou músico (perfil de grupo)
+  if (!target) return;
+  const name = displayName(target);
+  const said = isGroupProfile() ? DECISIONS[decision].saidGroup(name) : DECISIONS[decision].said(name);
+  state.decisions.set(target.id, decision);
   store.set(KEYS.hint, '1');
   emit('deck');
-  announce(DECISIONS[decision].said(group.name));
+  announce(said);
 
   try {
-    const result = await repo.swipe(group.id, decision);
-    if (!result.matched && confirm) toast(DECISIONS[decision].said(group.name));
+    const result = await repo.swipe(target.id, decision);
+    if (!result.matched && confirm) toast(said);
   } catch (error) {
-    if (error.status === 409) { group.swiped = true; return; }           // já avaliado: fica fora do deck
-    if (error.status === 404) { group.status = 'Inativo'; toast(error.message); return; }
-    state.decisions.delete(group.id);
+    if (error.status === 409) { target.swiped = true; return; }           // já avaliado: fica fora do deck
+    if (error.status === 404) {
+      if (target.kind === 'group') target.status = 'Inativo'; else target.swiped = true;
+      toast(error.message);
+      return;
+    }
+    state.decisions.delete(target.id);
     toast(errorMessage(error));
-    emit('swipe:reverted', { groupId: group.id, decision });
+    emit('swipe:reverted', { groupId: target.id, decision });
   }
 }

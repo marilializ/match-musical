@@ -6,7 +6,7 @@
  *   celular          → sheet de baixo (não há "lado direito")
  *   tablet e desktop → um card de detalhes sai de dentro do principal, deslizando para a direita
  */
-import { state, deckGroups, filterActive, groupById } from '../../core/state.js';
+import { state, deckItems, filterActive, targetById, isGroupProfile } from '../../core/state.js';
 import { on } from '../../core/events.js';
 import { store, KEYS } from '../../core/store.js';
 import { reducedMotion } from '../../core/motion.js';
@@ -17,6 +17,7 @@ import { icon } from '../../ui/icon.js';
 import { emptyState } from '../../ui/empty.js';
 import { actionButton } from '../../ui/action-button.js';
 import { openGroupSheet } from '../../features/group-sheet.js';
+import { openMusicianSheet } from '../../features/musician-sheet.js';
 import { commitDecision, setDeckAnimator } from '../../features/swipe.js';
 import { createDeck } from './deck.js';
 import { createDetailPanel } from './detail-panel.js';
@@ -53,7 +54,7 @@ export function init(section) {
   buttons = new Map([...view.querySelectorAll('[data-decision]')].map((button) => [button.dataset.decision, button]));
   details = createDetailPanel(view.querySelector('[data-main]'), view.querySelector('[data-detail-panel]'), { onClose: syncExpanded });
   deck = createDeck(view.querySelector('[data-deck]'), {
-    getGroups: deckGroups,
+    getGroups: deckItems,
     onDecide: (groupId, decision) => commitDecision(groupId, decision),
     onOpen: toggleDetails,
     onGrab: closeDetails,       // o card começou a se mover: os detalhes eram dele
@@ -128,12 +129,15 @@ function decide(decision, { fromKeyboard = false } = {}) {
 
 /* ---------- Ver mais ---------- */
 
-function toggleDetails(groupId) {
-  const group = groupById(groupId);
-  if (!group) return;
-  if (!media.regular.matches) { openGroupSheet(groupId); return; }
-  if (details.openId === group.id) details.close();
-  else details.open(group);
+function toggleDetails(targetId) {
+  const target = targetById(targetId); // grupo ou músico, conforme o perfil
+  if (!target) return;
+  if (!media.regular.matches) {
+    if (target.kind === 'musician') openMusicianSheet(target.id); else openGroupSheet(target.id);
+    return;
+  }
+  if (details.openId === target.id) details.close();
+  else details.open(target);
   syncExpanded();
 }
 
@@ -166,10 +170,17 @@ function paintButtons(wants) {
 }
 
 function renderEmpty() {
+  const group = isGroupProfile();
   if (filterActive()) {
     return emptyState({
-      icon: 'sliders', title: 'Nenhum grupo aqui', text: 'Tente outros filtros.',
+      icon: 'sliders', title: group ? 'Nenhum músico aqui' : 'Nenhum grupo aqui', text: 'Tente outros filtros.',
       actions: '<button class="btn btn-secondary" type="button" data-clear-filters>Limpar filtros</button>',
+    });
+  }
+  if (group) {
+    return emptyState({
+      icon: 'sparkles', title: 'Vocês viram todos', text: 'Novos músicos aparecem aqui.',
+      actions: '<a class="btn btn-secondary" href="#vagas">Suas vagas</a>',
     });
   }
   return emptyState({

@@ -7,6 +7,7 @@
 import { esc } from '../../core/format.js';
 import { icon } from '../../ui/icon.js';
 import { groupDetails, fillMembers } from '../../features/group-details.js';
+import { musicianDetails } from '../../features/musician-details.js';
 
 const ABOUT = { Banda: 'Sobre a banda', Orquestra: 'Sobre a orquestra', Coral: 'Sobre o coral' };
 
@@ -20,18 +21,21 @@ export function createDetailPanel(container, panel, { onClose } = {}) {
   panel.inert = true;
   panel.setAttribute('aria-labelledby', 'detail-panel-title');
 
-  function open(group) {
-    openId = group.id;
+  /** item: o grupo (perfil de músico) ou o músico (perfil de grupo) do card do topo. */
+  function open(item) {
+    openId = item.id;
+    const musician = item.kind === 'musician';
+    const title = musician ? 'Sobre o músico' : ABOUT[item.type] ?? 'Sobre o grupo';
     panel.innerHTML = `
       <div class="detail-panel-head">
-        <h2 class="detail-panel-title" id="detail-panel-title">${esc(ABOUT[group.type] ?? 'Sobre o grupo')}</h2>
+        <h2 class="detail-panel-title" id="detail-panel-title">${esc(title)}</h2>
         <button class="close-btn" type="button" data-close-panel aria-label="Fechar detalhes"><span>${icon('x')}</span></button>
       </div>
-      ${groupDetails(group, { tags: false })}`;
+      ${musician ? musicianDetails(item, { tags: false }) : groupDetails(item, { tags: false })}`;
     panel.scrollTop = 0;
     panel.inert = false;
     container.classList.add('is-expanded');
-    fillMembers(panel, group.id, () => openId === group.id);
+    if (!musician) fillMembers(panel, item.id, () => openId === item.id);
   }
 
   function close() {

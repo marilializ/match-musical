@@ -1,10 +1,14 @@
 /**
  * Tela Vagas.
+ * Perfil de músico:
  *   Para você → vw_recomendacao_vagas (gênero em comum + nível), com os 3 indicadores
  *   Todas     → todas as vagas abertas, com a compatibilidade de nível de cada uma
- * A mesma busca e os mesmos chips de nível valem para as duas abas.
+ *   A mesma busca e os mesmos chips de nível valem para as duas abas.
+ * Perfil de grupo:
+ *   Suas vagas → as vagas abertas do grupo, quantos músicos combinam com cada uma,
+ *                e o botão de abrir vaga nova
  */
-import { state, available } from '../../core/state.js';
+import { state, available, isGroupProfile } from '../../core/state.js';
 import { on } from '../../core/events.js';
 import { LEVELS, levelLabel } from '../../core/domain.js';
 import { norm, plural, errorMessage } from '../../core/format.js';
@@ -13,10 +17,14 @@ import { navBar, bindNavBar } from '../../ui/nav-bar.js';
 import { segmented, selectSegment } from '../../ui/segmented.js';
 import { searchField } from '../../ui/search-field.js';
 import { chips } from '../../ui/chips.js';
-import { list, skeletonList } from '../../ui/list.js';
+import { list, row, rowIcon, skeletonList } from '../../ui/list.js';
 import { emptyState } from '../../ui/empty.js';
+import { icon } from '../../ui/icon.js';
+import { pill } from '../../ui/pill.js';
 import { vacancyRow } from '../../features/rows.js';
 import { openGroupSheet } from '../../features/group-sheet.js';
+import { openNewVacancySheet } from '../../features/new-vacancy-sheet.js';
+import { openOwnVacancySheet } from '../../features/own-vacancy-sheet.js';
 
 const LEVEL_OPTIONS = [['', 'Qualquer nível'], ...LEVELS.map((level) => [level, levelLabel(level)])];
 
@@ -33,6 +41,7 @@ const local = {
 let view;
 let content;
 let levels;
+let tools;
 
 export function init(section) {
   view = section;
@@ -40,14 +49,17 @@ export function init(section) {
     ${navBar('Vagas')}
     <div class="view-scroll">
       <h1 class="large-title">Vagas</h1>
-      ${segmented({ name: 'vagas', label: 'Quais vagas', options: [['para-voce', 'Para você'], ['todas', 'Todas']], selected: local.tab })}
-      ${searchField({ id: 'vagas-q', label: 'Buscar vaga', placeholder: 'Instrumento ou função' })}
-      <div data-levels></div>
+      <div data-musician-tools>
+        ${segmented({ name: 'vagas', label: 'Quais vagas', options: [['para-voce', 'Para você'], ['todas', 'Todas']], selected: local.tab })}
+        ${searchField({ id: 'vagas-q', label: 'Buscar vaga', placeholder: 'Instrumento ou função' })}
+        <div data-levels></div>
+      </div>
       <div data-content></div>
     </div>`;
   bindNavBar(view);
   content = view.querySelector('[data-content]');
   levels = view.querySelector('[data-levels]');
+  tools = view.querySelector('[data-musician-tools]');
   renderLevels();
   render();
 
@@ -73,6 +85,9 @@ function onClick(event) {
   if (level) { local.level = level.dataset.level; renderLevels(); ensure(); return; }
   const group = target.closest('[data-open-group]');
   if (group) { openGroupSheet(Number(group.dataset.openGroup)); return; }
+  if (target.closest('[data-new-vacancy]')) { openNewVacancySheet(); return; }
+  const own = target.closest('[data-open-vacancy]');
+  if (own) { openOwnVacancySheet(Number(own.dataset.openVacancy)); return; }
   if (target.closest('[data-goto-all]')) {
     local.tab = 'todas';
     selectSegment(view.querySelector('[data-segmented="vagas"]'), 'todas');
@@ -99,7 +114,46 @@ function renderLevels() {
 
 function render() {
   if (!state.data) { content.innerHTML = skeletonList(4); return; }
-  content.innerHTML = local.tab === 'todas' ? renderAll() : renderForYou();
+  const group = isGroupProfile();
+  tools.hidden = group; // busca e abas são do lado do músico
+  if (group) content.innerHTML = renderOwn();
+  else content.innerHTML = local.tab === 'todas' ? renderAll() : renderForYou();
+}
+
+/* ---------- Perfil de grupo: suas vagas ---------- */
+
+const newVacancyButton = (className = 'btn-primary') =>
+  `<button class="btn ${className}" type="button" data-new-vacancy><span>${icon('plus')}Abrir vaga</span></button>`;
+
+function ownVacancyRow(vacancy) {
+  const count = vacancy.candidates;
+  return row({
+    leading: rowIcon('briefcase', 'var(--color-super)'),
+    title: vacancy.title || 'Vaga',
+    subtitle: levelLabel(vacancy.level) || 'Qualquer nível',
+    subtitle2: vacancy.description || '',
+    trailing: count ? pill(count === 1 ? '1 combina' : `${count} combinam`, 'like') : '',
+    chevron: true,
+    attrs: `data-open-vacancy="${vacancy.id}"`,
+  });
+}
+
+function renderOwn() {
+  const rows = state.data.myVacancies;
+  if (!rows.length) {
+    return emptyState({
+      icon: 'briefcase', title: 'Nenhuma vaga aberta',
+      text: 'Abra uma vaga para dizer quem vocês procuram.',
+      actions: newVacancyButton(),
+    });
+  }
+  return `
+    <div class="own-vacancies-head">
+      <h2 class="section-title">${plural(rows.length, 'vaga aberta', 'vagas abertas')}</h2>
+      ${newVacancyButton('btn-secondary btn-compact')}
+    </div>
+    ${list(rows.map(ownVacancyRow))}
+    <p class="footnote">Toque numa vaga para ver quem combina.</p>`;
 }
 
 function renderAll() {
@@ -152,7 +206,7 @@ function renderForYou() {
 /** Renderiza já o que tem e busca recomendações se a combinação de filtros mudou. */
 function ensure({ debounce = 0 } = {}) {
   render();
-  if (local.tab !== 'para-voce' || !state.data || !available('vw_recomendacao_vagas')) return;
+  if (isGroupProfile() || local.tab !== 'para-voce' || !state.data || !available('vw_recomendacao_vagas')) return;
   const key = `${state.userId}|${local.q.trim()}|${local.level}`;
   if (local.rec?.unavailable) return;
   if (local.recKey === key && (local.loading || (local.rec && !local.rec.stale))) return;

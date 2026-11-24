@@ -3,6 +3,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.sql.Types;
 
 public class UsuarioDAO extends BaseDAO {
     long inserir(Connection connection, Usuario usuario) throws SQLException {
@@ -10,7 +11,13 @@ public class UsuarioDAO extends BaseDAO {
         try (PreparedStatement statement = connection.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS)) {
             statement.setString(1, usuario.getNomedeUsuario());
             statement.setString(2, usuario.getEmail());
-            statement.setString(3, usuario.getSenha());
+            // Senha em branco vira NULL: usuario sem senha (sql/09_cadastro_sem_senha.sql).
+            String senha = usuario.getSenha();
+            if (senha == null || senha.isBlank()) {
+                statement.setNull(3, Types.VARCHAR);
+            } else {
+                statement.setString(3, senha);
+            }
             statement.executeUpdate();
             try (ResultSet keys = statement.getGeneratedKeys()) {
                 if (!keys.next()) {

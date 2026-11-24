@@ -3,7 +3,7 @@
  * É o pico emocional do app: aqui, e só aqui, a mola tem bounce.
  */
 import { on } from '../core/events.js';
-import { me, displayName } from '../core/state.js';
+import { me, displayName, isGroupProfile } from '../core/state.js';
 import { esc } from '../core/format.js';
 import { haptic } from '../core/motion.js';
 import { avatar } from '../ui/avatar.js';
@@ -11,10 +11,12 @@ import { icon } from '../ui/icon.js';
 import { openMatchSheet } from './match-sheet.js';
 
 export function initCelebration() {
-  on('match', ({ group, match }) => celebrate(group, match));
+  on('match', ({ target, match }) => celebrate(target, match));
 }
 
-function celebrate(group, match) {
+/** target: o grupo (perfil de músico) ou o músico (perfil de grupo) que curtiu de volta. */
+function celebrate(target, match) {
+  const name = displayName(target);
   haptic([10, 40, 16]);
   const dialog = document.createElement('dialog');
   dialog.className = 'celebration';
@@ -25,10 +27,10 @@ function celebrate(group, match) {
       <div class="celebration-avatars" aria-hidden="true">
         ${avatar(null, displayName(me()))}
         <span class="celebration-heart">${icon('heart-fill')}</span>
-        ${avatar(group.id, group.name)}
+        ${avatar(target.id, name)}
       </div>
       <h2 class="celebration-title" id="celebration-title">Deu match!</h2>
-      <p class="celebration-text">Você e ${esc(group.name)} se curtiram.</p>
+      <p class="celebration-text">${isGroupProfile() ? 'Vocês' : 'Você'} e ${esc(name)} se curtiram.</p>
       <div class="celebration-buttons">
         <button class="btn btn-light btn-block" type="button" data-see-match>Ver match</button>
         <button class="btn btn-ghost-light btn-block" type="button" data-keep-going>Continuar</button>

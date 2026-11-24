@@ -10,6 +10,10 @@
 }
 .btn:active { transform: scale(var(--press-scale)); }
 .btn-block { width: 100%; }
+.btn > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.btn .icon { width: 20px; height: 20px; }
+/* Ação secundária ao lado de um título de seção: altura de campo, texto menor. */
+.btn-compact { height: var(--size-field); padding: 0 var(--space-4); font: var(--text-subhead); font-weight: var(--weight-semibold); }
 .btn-primary { background: var(--color-accent); color: #fff; }
 .btn-secondary { background: var(--color-fill); color: var(--color-label); }
 .btn-plain { background: transparent; color: var(--color-accent-text); }

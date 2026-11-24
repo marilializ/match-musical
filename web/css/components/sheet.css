@@ -43,6 +43,7 @@ dialog.sheet.is-closing .sheet-panel { transition-duration: 280ms; }
 
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-5) var(--space-6); }
 .sheet-body:last-child { padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom)); }
+.sheet-foot .footnote { margin-top: var(--space-2); text-align: center; }
 .sheet-foot { flex: none; padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom)); }
 .sheet .group { background: var(--color-surface-in-sheet); }
 .sheet .section-title:first-child { margin-top: 0; }
@@ -72,3 +73,6 @@ dialog.sheet.is-closing .sheet-panel { transition-duration: 280ms; }
 @media (prefers-reduced-motion: reduce) and (min-width: 768px) {
   .sheet-panel { transform: translate(-50%, -50%) !important; }
 }
+
+/* Trocar perfil: espaço entre as abas e a lista */
+.profile-picker { margin-top: var(--space-4); }

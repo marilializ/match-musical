@@ -3,7 +3,7 @@
  *   Conexões  → os matches do perfil; tocar abre a sheet (entrar no grupo, histórico)
  *   Histórico → mudanças de situação (Log_Match), filtráveis pela nova situação
  */
-import { state } from '../../core/state.js';
+import { state, isGroupProfile } from '../../core/state.js';
 import { on } from '../../core/events.js';
 import { MATCH_STATUS } from '../../core/domain.js';
 import { errorMessage } from '../../core/format.js';
@@ -68,9 +68,11 @@ function render() {
 function renderConnections() {
   const matches = state.data.matches;
   if (!matches.length) {
+    const group = isGroupProfile();
     return emptyState({
-      icon: 'heart', title: 'Nenhum match ainda', text: 'Quando um grupo curtir você de volta, ele aparece aqui.',
-      actions: '<a class="btn btn-primary" href="#descobrir">Descobrir grupos</a>',
+      icon: 'heart', title: 'Nenhum match ainda',
+      text: group ? 'Quando um músico curtir vocês de volta, ele aparece aqui.' : 'Quando um grupo curtir você de volta, ele aparece aqui.',
+      actions: `<a class="btn btn-primary" href="#descobrir">${group ? 'Descobrir músicos' : 'Descobrir grupos'}</a>`,
     });
   }
   return list(matches.map((match) => matchRow(match, { isNew: state.newMatches.has(match.id) })));

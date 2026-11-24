@@ -20,11 +20,13 @@ CREATE TABLE Localizacao (
 -- id_localizacao e opcional (relacao "0..1"), por isso a FK usa
 -- ON DELETE SET NULL: remover uma Localizacao nao deve apagar o Usuario,
 -- so desassociar a localizacao dele.
+-- senha aceita NULL: o cadastro pela interface web cria perfis sem senha
+-- (ainda nao existe login). Base antiga: ver 09_cadastro_sem_senha.sql.
 CREATE TABLE Usuario (
     id_usuario INT AUTO_INCREMENT PRIMARY KEY,
     nome_usuario VARCHAR(100) NOT NULL UNIQUE,
     email VARCHAR(150) NOT NULL UNIQUE,
-    senha VARCHAR(255) NOT NULL,
+    senha VARCHAR(255) NULL,
     id_localizacao INT,
 
     CONSTRAINT fk_usuario_localizacao

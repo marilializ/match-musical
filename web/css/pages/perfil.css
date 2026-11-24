@@ -38,6 +38,7 @@
 }
 .profile-name { margin-top: var(--space-2); font: var(--text-hero); letter-spacing: var(--tracking-tight); text-wrap: balance; }
 .profile-identity { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); }
+.profile-level .icon { width: 18px; height: 18px; }
 .profile-level { display: inline-flex; align-items: center; gap: var(--space-2); font: var(--text-subhead); font-weight: var(--weight-semibold); color: var(--color-label-2); }
 
 /* ---------- Sua frase ---------- */

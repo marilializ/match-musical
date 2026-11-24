@@ -7,3 +7,8 @@
 .summary-skeleton { height: 48px; margin-bottom: var(--space-4); border-radius: var(--radius-md); background: var(--color-fill); animation: pulse 1.6s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) { .summary-skeleton { animation: none; } }
+
+/* Perfil de grupo: título "N vagas abertas" com o botão de abrir vaga ao lado */
+.own-vacancies-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.own-vacancies-head .section-title { margin: 0; }
+.own-vacancies-head + .group { margin-top: var(--space-3); }

@@ -1,6 +1,11 @@
 /** Vocabulário do domínio: os valores do banco e como cada um aparece na tela. */
 
 export const GROUP_TYPES = ['Todos', 'Banda', 'Orquestra', 'Coral'];
+/** Partição de Grupo_Musical (o cadastro escolhe uma). */
+export const GROUP_KINDS = GROUP_TYPES.slice(1);
+
+/** Filtro do Descobrir no perfil de grupo: todos os músicos ou só os que combinam com as vagas. */
+export const FIT_FILTER = 'Combinam';
 
 export const LEVELS = ['Iniciante', 'Basico', 'Intermediario', 'Avancado', 'Profissional'];
 const LEVEL_LABEL = {
@@ -24,9 +29,9 @@ export const statusLabel = (status) => MATCH_STATUS[status]?.label ?? status ?? 
 
 /** Decisões do swipe (valores de Swipe.tipo_decisao). */
 export const DECISIONS = {
-  Dislike: { label: 'Passar', icon: 'x-bold', tone: 'nope', key: 'ArrowLeft', keyLabel: '←', done: 'Você pulou este grupo', said: (name) => `Você pulou ${name}` },
-  'Super Like': { label: 'Super like', icon: 'star-fill', tone: 'super', key: 'ArrowUp', keyLabel: '↑', done: 'Você deu super like', said: (name) => `Super like para ${name}` },
-  Like: { label: 'Curtir', icon: 'heart-fill', tone: 'like', key: 'ArrowRight', keyLabel: '→', done: 'Você curtiu este grupo', said: (name) => `Você curtiu ${name}` },
+  Dislike: { label: 'Passar', icon: 'x-bold', tone: 'nope', key: 'ArrowLeft', keyLabel: '←', done: 'Você pulou este grupo', doneMusician: 'Vocês pularam este músico', said: (name) => `Você pulou ${name}`, saidGroup: (name) => `Vocês pularam ${name}` },
+  'Super Like': { label: 'Super like', icon: 'star-fill', tone: 'super', key: 'ArrowUp', keyLabel: '↑', done: 'Você deu super like', doneMusician: 'Vocês deram super like', said: (name) => `Super like para ${name}`, saidGroup: (name) => `Super like para ${name}` },
+  Like: { label: 'Curtir', icon: 'heart-fill', tone: 'like', key: 'ArrowRight', keyLabel: '→', done: 'Você curtiu este grupo', doneMusician: 'Vocês curtiram este músico', said: (name) => `Você curtiu ${name}`, saidGroup: (name) => `Vocês curtiram ${name}` },
 };
 export const DECISION_ORDER = ['Dislike', 'Super Like', 'Like'];
 

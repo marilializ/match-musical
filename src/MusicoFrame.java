@@ -56,7 +56,7 @@ public class MusicoFrame extends JFrame {
         JPanel campos = new JPanel(new GridLayout(0, 2, 8, 5));
         adicionarCampo(campos, "Usuario *", usuario);
         adicionarCampo(campos, "E-mail *", email);
-        adicionarCampo(campos, "Senha (obrigatoria no cadastro)", senha);
+        adicionarCampo(campos, "Senha (opcional)", senha);
         adicionarCampo(campos, "Nome *", nome);
         adicionarCampo(campos, "Nascimento (AAAA-MM-DD)", nascimento);
         adicionarCampo(campos, "Nome artistico", nomeArtistico);
@@ -180,9 +180,8 @@ public class MusicoFrame extends JFrame {
         if (nomeUsuario.isEmpty() || emailDigitado.isEmpty() || nomeDigitado.isEmpty()) {
             throw new IllegalArgumentException("Usuario, e-mail e nome sao obrigatorios.");
         }
-        if (novo && senhaDigitada.isBlank()) {
-            throw new IllegalArgumentException("Informe uma senha para o cadastro.");
-        }
+        // Senha opcional: em branco no cadastro grava NULL (sql/09_cadastro_sem_senha.sql);
+        // em branco na alteracao mantem a atual (UsuarioDAO.atualizar).
 
         LocalDate data = null;
         if (!nascimento.getText().isBlank()) {

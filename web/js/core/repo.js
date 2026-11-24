@@ -4,7 +4,7 @@
  */
 import { api } from './api.js';
 import { createDemoBackend } from './demo.js';
-import { state, groupById, matchById } from './state.js';
+import { state, matchById, targetById, displayName, isGroupProfile } from './state.js';
 import { emit } from './events.js';
 import { store, KEYS } from './store.js';
 import { todayBR } from './format.js';
@@ -17,9 +17,13 @@ const toVacancy = (v) => ({ ...v, id: Number(v.id), groupId: Number(v.groupId) }
 function normalize(raw) {
   return {
     ...raw,
-    musicians: (raw.musicians ?? []).map((m) => ({ ...m, id: Number(m.id) })),
-    groups: (raw.groups ?? []).map((g) => ({ ...g, id: Number(g.id), openVacancies: Number(g.openVacancies) || 0, swiped: Boolean(g.swiped) })),
+    // me: { id, kind: 'musician' | 'group' }. A demonstração não manda: é sempre músico.
+    me: raw.me ? { id: Number(raw.me.id), kind: raw.me.kind === 'group' ? 'group' : 'musician' } : null,
+    musicians: (raw.musicians ?? []).map((m) => ({ ...m, kind: 'musician', id: Number(m.id), swiped: Boolean(m.swiped), member: Boolean(m.member) })),
+    groups: (raw.groups ?? []).map((g) => ({ ...g, kind: 'group', id: Number(g.id), openVacancies: Number(g.openVacancies) || 0, swiped: Boolean(g.swiped) })),
     vacancies: (raw.vacancies ?? []).map(toVacancy),
+    myVacancies: (raw.myVacancies ?? []).map(toVacancy),
+    genres: (raw.genres ?? []).map((g) => ({ id: Number(g.id), name: g.name })),
     matches: (raw.matches ?? []).map((m) => ({ ...m, id: Number(m.id), otherId: Number(m.otherId), otherIsGroup: Boolean(m.otherIsGroup) })),
     stats: raw.stats ?? {},
     objects: raw.objects ?? {},
@@ -30,9 +34,11 @@ function normalize(raw) {
 function apply(raw, { isDemo }) {
   state.demo = isDemo;
   state.data = normalize(raw);
-  if (!state.data.musicians.some((m) => m.id === state.userId)) state.userId = state.data.musicians[0]?.id ?? 0;
+  // O servidor diz quem é o perfil (e troca um id que não existe mais pelo primeiro músico).
+  if (state.data.me) state.userId = state.data.me.id;
+  else if (!state.data.musicians.some((m) => m.id === state.userId)) state.userId = state.data.musicians[0]?.id ?? 0;
   // decisões que o banco já confirmou deixam de ser "locais"
-  for (const id of [...state.decisions.keys()]) if (groupById(id)?.swiped) state.decisions.delete(id);
+  for (const id of [...state.decisions.keys()]) if (targetById(id)?.swiped) state.decisions.delete(id);
   emit('data');
 }
 
@@ -60,6 +66,7 @@ export function scheduleRefresh(delay = 1500) {
 export async function switchUser(id) {
   state.userId = Number(id);
   store.set(KEYS.user, String(id));
+  state.filter = { type: 'Todos', q: '' }; // os filtros de grupo e de músico são diferentes
   state.decisions.clear();
   state.newMatches.clear();
   state.unseenMatches = 0;
@@ -75,25 +82,26 @@ export async function resetDemo() {
 
 /* ---------- Ações ---------- */
 
-export async function swipe(groupId, decision) {
-  const result = await backend().swipe(state.userId, groupId, decision);
-  const group = groupById(groupId);
-  if (group) group.swiped = true;
-  if (result.matched && group) addMatch(group, Number(result.matchId));
+/** Swipe no alvo (grupo, para o músico; músico, para o grupo). */
+export async function swipe(targetId, decision) {
+  const result = await backend().swipe(state.userId, targetId, decision);
+  const target = targetById(targetId);
+  if (target) target.swiped = true;
+  if (result.matched && target) addMatch(target, Number(result.matchId));
   scheduleRefresh();
   return result;
 }
 
-function addMatch(group, id) {
+function addMatch(target, id) {
   let match = matchById(id);
   if (!match) {
-    match = { id, name: group.name, otherId: group.id, otherIsGroup: true, status: 'Ativo', created: todayBR() };
+    match = { id, name: displayName(target), otherId: target.id, otherIsGroup: target.kind === 'group', status: 'Ativo', created: todayBR() };
     state.data.matches.unshift(match);
   }
   state.newMatches.add(id);
   if (state.route !== 'matches') state.unseenMatches += 1;
   emit('matches');
-  emit('match', { group, match });
+  emit('match', { target, match });
 }
 
 export async function convert(matchId, role) {
@@ -102,6 +110,31 @@ export async function convert(matchId, role) {
   if (match) match.status = 'Convertido';
   emit('matches');
   scheduleRefresh(600);
+}
+
+/* ---------- Cadastro sem senha e perfil de grupo (só com o banco) ---------- */
+const needsDatabase = (what) => Object.assign(new Error(`${what} precisa do banco conectado.`), { status: 503 });
+
+/** Cria o perfil (sem senha) e já entra nele. Devolve { id, kind }. */
+export async function createProfile(data) {
+  if (state.demo) throw needsDatabase('Criar perfil');
+  const result = await api.createProfile(data);
+  await switchUser(result.id);
+  return result;
+}
+
+/** O grupo abre uma vaga nova. */
+export async function openVacancy(fields) {
+  if (state.demo || !isGroupProfile()) throw needsDatabase('Abrir vaga');
+  const result = await api.openVacancy(state.userId, fields);
+  await load();
+  return result;
+}
+
+/** Músicos que combinam com uma vaga do grupo (vw_recomendacao_vagas). */
+export async function candidates(vacancyId) {
+  const result = await api.candidates(state.userId, vacancyId);
+  return (result.rows ?? []).map((row) => ({ ...row, id: Number(row.id) }));
 }
 
 export async function syncGroups() {

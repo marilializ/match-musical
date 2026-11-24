@@ -17,6 +17,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
@@ -32,6 +33,12 @@ public final class WebMain {
     private static final ViewsFuncoesDAO VIEWS_FUNCOES = new ViewsFuncoesDAO();
     private static final ProcedimentosTriggersDAO PROCEDIMENTOS_TRIGGERS = new ProcedimentosTriggersDAO();
     private static final DashboardDAO DASHBOARD = new DashboardDAO();
+    private static final CadastroDAO CADASTRO = new CadastroDAO();
+    /** nome_usuario: o identificador do perfil enquanto nao ha login. */
+    private static final Pattern NOME_USUARIO = Pattern.compile("[A-Za-z0-9._-]{3,100}");
+    private static final Pattern EMAIL = Pattern.compile("[^@\\s]+@[^@\\s]+\\.[^@\\s]+");
+    /** Corpo maximo dos formularios com texto livre (descricao, biografia). */
+    private static final int FORM_LONGO = 8192;
     private static final DateTimeFormatter DATA_HORA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final DateTimeFormatter DATA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final List<String> SITUACOES_MATCH = List.of("Ativo", "Encerrado", "Convertido", "Pendente");
@@ -52,6 +59,9 @@ public final class WebMain {
         server.createContext("/api/matches/convert", WebMain::convertMatch);
         server.createContext("/api/groups/sync", WebMain::syncGroups);
         server.createContext("/api/vacancies/recommended", WebMain::recommendedVacancies);
+        server.createContext("/api/vacancies/candidates", WebMain::vacancyCandidates);
+        server.createContext("/api/vacancies", WebMain::openVacancy);
+        server.createContext("/api/profiles", WebMain::createProfile);
         server.createContext("/api/groups/members", WebMain::groupMembers);
         server.createContext("/api/matches/log", WebMain::matchLogFiltered);
         server.createContext("/api/dashboard", WebMain::dashboard);
@@ -70,10 +80,16 @@ public final class WebMain {
             return;
         }
         try (Connection connection = ConnectionFactory.getConnection()) {
-            List<Map<String, Object>> musicians = musicians(connection);
             int requested = integer(form(exchange.getRequestURI().getRawQuery()).get("user"), 0);
-            int user = musicians.stream().anyMatch(m -> ((Number) m.get("id")).intValue() == requested)
-                    ? requested : musicians.isEmpty() ? 0 : ((Number) musicians.get(0).get("id")).intValue();
+            // O perfil pode ser um musico ou um grupo (cadastrado pela web, por exemplo).
+            // Id desconhecido: o primeiro musico, como antes.
+            String kind = profileKind(connection, requested);
+            int user = requested;
+            if (kind == null) {
+                kind = "musician";
+                user = firstMusician(connection);
+            }
+            boolean group = "group".equals(kind);
             // Cada secao confere se o seu objeto da Etapa 4/5 esta instalado:
             // se faltar um, so aquela secao mostra o aviso.
             Map<String, Object> objects = map(
@@ -82,10 +98,15 @@ public final class WebMain {
                     "vw_recomendacao_vagas", VIEWS_FUNCOES.objetoExiste("vw_recomendacao_vagas"),
                     "vw_integrantes_grupo", VIEWS_FUNCOES.objetoExiste("vw_integrantes_grupo")
             );
+            boolean recommendationView = (Boolean) objects.get("vw_recomendacao_vagas");
             Map<String, Object> body = map(
-                    "musicians", musicians,
+                    "me", map("id", user, "kind", kind),
+                    "musicians", musicians(connection, user, group && recommendationView),
                     "groups", groups(connection, user),
-                    "vacancies", vacancies(connection, user, (Boolean) objects.get("fn_compatibilidade_vaga")),
+                    // Compatibilidade de nivel so faz sentido para musico.
+                    "vacancies", vacancies(connection, user, !group && (Boolean) objects.get("fn_compatibilidade_vaga")),
+                    "myVacancies", group ? ownVacancies(connection, user, recommendationView) : List.of(),
+                    "genres", genres(connection),
                     "matches", matches(connection, user),
                     "stats", stats(connection, user, (Boolean) objects.get("fn_taxa_retribuicao_usuario")),
                     "matchLog", matchLog(connection),
@@ -131,11 +152,20 @@ public final class WebMain {
         try (Connection connection = ConnectionFactory.getConnection()) {
             connection.setAutoCommit(false);
             try {
-                // Trava a linha do musico para impedir dois swipes simultaneos na interface local.
-                if (!exists(connection, "SELECT 1 FROM Musico WHERE id_usuario = ? FOR UPDATE", user) ||
-                    !exists(connection, "SELECT 1 FROM Grupo_Musical WHERE id_usuario = ? AND situacao = 'Ativo'", target)) {
+                // Musico avalia grupo ativo; grupo (perfil de quem procura integrantes)
+                // avalia musico. Trava a linha de quem decide para impedir dois swipes
+                // simultaneos na interface local.
+                boolean musician = exists(connection, "SELECT 1 FROM Musico WHERE id_usuario = ? FOR UPDATE", user);
+                boolean group = !musician &&
+                        exists(connection, "SELECT 1 FROM Grupo_Musical WHERE id_usuario = ? FOR UPDATE", user);
+                boolean validTarget = musician
+                        ? exists(connection, "SELECT 1 FROM Grupo_Musical WHERE id_usuario = ? AND situacao = 'Ativo'", target)
+                        : group && exists(connection, "SELECT 1 FROM Musico WHERE id_usuario = ?", target);
+                if (!validTarget) {
                     connection.rollback();
-                    sendJson(exchange, 404, map("error", "Músico não encontrado ou grupo inativo."));
+                    sendJson(exchange, 404, map("error", musician || !group
+                            ? "Músico não encontrado ou grupo inativo."
+                            : "Músico não encontrado."));
                     return;
                 }
                 try (PreparedStatement check = connection.prepareStatement(
@@ -145,7 +175,8 @@ public final class WebMain {
                     try (ResultSet rows = check.executeQuery()) {
                         if (rows.next()) {
                             connection.rollback();
-                            sendJson(exchange, 409, map("error", "Você já avaliou este grupo."));
+                            sendJson(exchange, 409, map("error", musician
+                                    ? "Você já avaliou este grupo." : "Vocês já avaliaram este músico."));
                             return;
                         }
                     }
@@ -215,7 +246,7 @@ public final class WebMain {
                 own.setInt(1, match); own.setInt(2, user); own.setInt(3, user);
                 try (ResultSet r = own.executeQuery()) {
                     if (!r.next()) {
-                        sendJson(exchange, 404, map("error", "Este match não pertence ao músico selecionado."));
+                        sendJson(exchange, 404, map("error", "Este match não pertence ao perfil selecionado."));
                         return;
                     }
                 }
@@ -368,6 +399,170 @@ public final class WebMain {
             sendJson(exchange, 200, map("rows", rows));
         } catch (SQLException error) {
             objectError(exchange, error, "carregar o histórico");
+        }
+    }
+
+    // ------------------------------------------------------------ Cadastro sem senha e perfil de grupo
+
+    /**
+     * Cria um perfil sem senha (Usuario.senha NULL). kind = musico | grupo.
+     * Grupo e o perfil de quem procura integrantes: ja nasce com a primeira
+     * vaga aberta. Tudo numa transacao (CadastroDAO).
+     */
+    private static void createProfile(HttpExchange exchange) throws IOException {
+        Map<String, String> form = postForm(exchange, FORM_LONGO);
+        if (form == null) return;
+        String kind = form.getOrDefault("kind", "");
+        String usuario = blankToNull(form.get("usuario"));
+        String email = blankToNull(form.get("email"));
+        String nome = blankToNull(form.get("nome"));
+        String sobre = blankToNull(form.get("sobre"));
+        String erro = !kind.equals("musico") && !kind.equals("grupo") ? "Escolha músico ou grupo."
+                : nome == null || nome.length() > 150 ? "Informe o nome (até 150 caracteres)."
+                : usuario == null || !NOME_USUARIO.matcher(usuario).matches()
+                        ? "Nome de usuário: de 3 a 100 letras, números, ponto, hífen ou _."
+                : email == null || email.length() > 150 || !EMAIL.matcher(email).matches() ? "Informe um e-mail válido."
+                : sobre != null && sobre.length() > 500 ? "O texto sobre o perfil pode ter até 500 caracteres."
+                : null;
+        if (erro != null) {
+            sendJson(exchange, 400, map("error", erro));
+            return;
+        }
+        try {
+            int id;
+            if (kind.equals("musico")) {
+                String categoria = blankToNull(form.get("categoria"));
+                String nivel = blankToNull(form.get("nivel"));
+                if (categoria != null && categoria.length() > 100) {
+                    sendJson(exchange, 400, map("error", "O instrumento pode ter até 100 caracteres."));
+                    return;
+                }
+                if (nivel != null && !NIVEIS.contains(nivel)) {
+                    sendJson(exchange, 400, map("error", "Nível inválido."));
+                    return;
+                }
+                id = CADASTRO.cadastrarMusico(new CadastroDAO.NovoMusico(usuario, email, nome, categoria, nivel, sobre));
+            } else {
+                String tipo = form.getOrDefault("tipo", "");
+                String cidade = blankToNull(form.get("cidade"));
+                String generoTexto = blankToNull(form.get("genero"));
+                Integer genero = generoTexto == null ? null : integer(generoTexto, 0);
+                String vaga = blankToNull(form.get("vaga"));
+                String vagaNivel = blankToNull(form.get("vagaNivel"));
+                String erroGrupo = !CadastroDAO.TIPOS_GRUPO.contains(tipo) ? "Escolha banda, orquestra ou coral."
+                        : cidade != null && cidade.length() > 100 ? "A cidade pode ter até 100 caracteres."
+                        : genero != null && genero <= 0 ? "Gênero inválido."
+                        : vaga == null || vaga.length() > 100 ? "Diga quem vocês procuram (até 100 caracteres)."
+                        : vagaNivel != null && !NIVEIS.contains(vagaNivel) ? "Nível mínimo inválido."
+                        : null;
+                if (erroGrupo != null) {
+                    sendJson(exchange, 400, map("error", erroGrupo));
+                    return;
+                }
+                id = CADASTRO.cadastrarGrupo(new CadastroDAO.NovoGrupo(usuario, email, nome, tipo, cidade, sobre,
+                        genero, vaga, vagaNivel));
+            }
+            sendJson(exchange, 201, map("id", id, "kind", kind.equals("grupo") ? "group" : "musician"));
+        } catch (SQLException error) {
+            registrationError(exchange, error, "criar o perfil");
+        }
+    }
+
+    /** Grupo abre uma vaga nova: POST com user (o grupo), funcao, nivel e descricao. */
+    private static void openVacancy(HttpExchange exchange) throws IOException {
+        Map<String, String> form = postForm(exchange, FORM_LONGO);
+        if (form == null) return;
+        int group = integer(form.get("user"), 0);
+        String role = blankToNull(form.get("funcao"));
+        String level = blankToNull(form.get("nivel"));
+        String description = blankToNull(form.get("descricao"));
+        String erro = group <= 0 ? "Escolha um perfil de grupo."
+                : role == null || role.length() > 100 ? "Diga quem vocês procuram (até 100 caracteres)."
+                : level != null && !NIVEIS.contains(level) ? "Nível mínimo inválido."
+                : description != null && description.length() > 500 ? "A descrição pode ter até 500 caracteres."
+                : null;
+        if (erro != null) {
+            sendJson(exchange, 400, map("error", erro));
+            return;
+        }
+        try {
+            int id = CADASTRO.abrirVaga(group, role, level, description);
+            if (id == 0) {
+                sendJson(exchange, 404, map("error", "Só um perfil de grupo pode abrir vagas."));
+                return;
+            }
+            sendJson(exchange, 201, map("id", id));
+        } catch (SQLException error) {
+            registrationError(exchange, error, "abrir a vaga");
+        }
+    }
+
+    /**
+     * Musicos que combinam com uma vaga do grupo (vw_recomendacao_vagas).
+     * Parametros: user (o grupo) e vaga, que precisa ser dele.
+     */
+    private static void vacancyCandidates(HttpExchange exchange) throws IOException {
+        if (!"GET".equals(exchange.getRequestMethod())) {
+            sendJson(exchange, 405, map("error", "Método não permitido."));
+            return;
+        }
+        Map<String, String> query;
+        try {
+            query = form(exchange.getRequestURI().getRawQuery());
+        } catch (IllegalArgumentException error) {
+            sendJson(exchange, 400, map("error", "Filtro inválido."));
+            return;
+        }
+        int group = integer(query.get("user"), 0);
+        int vacancy = integer(query.get("vaga"), 0);
+        if (group <= 0 || vacancy <= 0) {
+            sendJson(exchange, 400, map("error", "Vaga inválida."));
+            return;
+        }
+        try (Connection connection = ConnectionFactory.getConnection()) {
+            try (PreparedStatement own = connection.prepareStatement(
+                    "SELECT 1 FROM Vaga WHERE id_vaga = ? AND id_grupo_musical = ?")) {
+                own.setInt(1, vacancy);
+                own.setInt(2, group);
+                try (ResultSet r = own.executeQuery()) {
+                    if (!r.next()) {
+                        sendJson(exchange, 404, map("error", "Esta vaga não é do grupo selecionado."));
+                        return;
+                    }
+                }
+            }
+            List<Map<String, Object>> rows = new ArrayList<>();
+            for (ViewsFuncoesDAO.Candidato candidato : VIEWS_FUNCOES.candidatosDaVaga(vacancy)) {
+                rows.add(map("id", candidato.idMusico(), "name", candidato.musico(), "level", candidato.nivel(),
+                        "genres", candidato.generosEmComum(), "sharedGenres", candidato.qtdGenerosEmComum()));
+            }
+            sendJson(exchange, 200, map("rows", rows));
+        } catch (SQLException error) {
+            objectError(exchange, error, "carregar quem combina com a vaga");
+        }
+    }
+
+    /** Erros de integridade do cadastro viram mensagem para o formulario. */
+    private static void registrationError(HttpExchange exchange, SQLException error, String action) throws IOException {
+        String message = String.valueOf(error.getMessage());
+        if (error.getErrorCode() == 1062) {
+            // UNIQUE de Usuario: o nome da chave aparece na mensagem do MySQL
+            sendJson(exchange, 409, map("error", message.contains("nome_usuario")
+                    ? "Este nome de usuário já existe. Escolha outro."
+                    : message.contains("email") ? "Este e-mail já está em uso." : "Este perfil já existe."));
+        } else if (error.getErrorCode() == 1452) {
+            sendJson(exchange, 400, map("error", "Gênero inválido."));
+        } else if (error.getErrorCode() == 1048 && message.contains("senha")) {
+            // Base criada antes do script 09: a coluna senha ainda e NOT NULL
+            System.err.println("Cadastro sem senha recusado: rode sql/09_cadastro_sem_senha.sql. " + message);
+            sendJson(exchange, 501, map("error", "O banco ainda exige senha. Rode o script 09_cadastro_sem_senha.sql."));
+        } else if (error.getErrorCode() == 3819) {
+            sendJson(exchange, 400, map("error", "Algum dado não passou nas regras do banco."));
+        } else if (error.getErrorCode() == 1142) {
+            sendJson(exchange, 403, map("error", "O usuário do banco não tem permissão para esta ação."));
+        } else {
+            System.err.println("Falha ao " + action + ": " + message);
+            sendJson(exchange, 503, map("error", "Não foi possível " + action + "."));
         }
     }
 
@@ -606,6 +801,11 @@ public final class WebMain {
 
     /** Le um formulario POST pequeno, com a mesma protecao de origem do swipe. */
     private static Map<String, String> postForm(HttpExchange exchange) throws IOException {
+        return postForm(exchange, 2048);
+    }
+
+    /** Idem, com limite de tamanho proprio (formularios com texto livre). */
+    private static Map<String, String> postForm(HttpExchange exchange, int maxBytes) throws IOException {
         if (!"POST".equals(exchange.getRequestMethod())) {
             sendJson(exchange, 405, map("error", "Método não permitido."));
             return null;
@@ -615,8 +815,8 @@ public final class WebMain {
             sendJson(exchange, 403, map("error", "Origem não permitida."));
             return null;
         }
-        byte[] rawBody = exchange.getRequestBody().readNBytes(2049);
-        if (rawBody.length > 2048) {
+        byte[] rawBody = exchange.getRequestBody().readNBytes(maxBytes + 1);
+        if (rawBody.length > maxBytes) {
             sendJson(exchange, 413, map("error", "Requisição muito grande."));
             return null;
         }
@@ -649,14 +849,103 @@ public final class WebMain {
         }
     }
 
-    private static List<Map<String, Object>> musicians(Connection c) throws SQLException {
+    /** "musician", "group" ou null (id que nao e de nenhum perfil). */
+    private static String profileKind(Connection c, int id) throws SQLException {
+        if (id <= 0) return null;
+        if (exists(c, "SELECT 1 FROM Musico WHERE id_usuario = ?", id)) return "musician";
+        if (exists(c, "SELECT 1 FROM Grupo_Musical WHERE id_usuario = ?", id)) return "group";
+        return null;
+    }
+
+    private static int firstMusician(Connection c) throws SQLException {
+        try (PreparedStatement s = c.prepareStatement("SELECT MIN(id_usuario) FROM Musico");
+             ResultSet r = s.executeQuery()) {
+            return r.next() ? r.getInt(1) : 0;
+        }
+    }
+
+    /**
+     * Musicos com o que o card mostra (instrumentos, generos, cidade). Em relacao
+     * ao perfil atual: avaliado (ja tem swipe dele) e integrante (ja esta no
+     * grupo). Com withFit, combina diz se o musico aparece em
+     * vw_recomendacao_vagas para alguma vaga aberta do grupo.
+     */
+    private static List<Map<String, Object>> musicians(Connection c, int user, boolean withFit) throws SQLException {
         List<Map<String, Object>> rows = new ArrayList<>();
-        String sql = "SELECT m.id_usuario, m.nome, m.nome_artistico, m.nivel_experiencia, " +
-                "m.categoria_principal, m.biografia FROM Musico m ORDER BY m.id_usuario";
-        try (PreparedStatement s = c.prepareStatement(sql); ResultSet r = s.executeQuery()) {
-            while (r.next()) rows.add(map(
-                    "id", r.getInt(1), "name", r.getString(2), "artist", r.getString(3),
-                    "level", r.getString(4), "category", r.getString(5), "bio", r.getString(6)));
+        String sql = """
+            SELECT m.id_usuario, m.nome, m.nome_artistico, m.nivel_experiencia,
+                   m.categoria_principal, m.biografia, m.disponibilidade, l.cidade,
+                   (SELECT GROUP_CONCAT(i.nome ORDER BY i.nome SEPARATOR ', ')
+                      FROM Toca t JOIN Instrumento i ON i.id_instrumento = t.id_instrumento
+                     WHERE t.id_musico = m.id_usuario) AS instrumentos,
+                   (SELECT GROUP_CONCAT(gm.nome ORDER BY gm.nome SEPARATOR ', ')
+                      FROM Interesse it JOIN Genero_Musical gm ON gm.id_genero_musical = it.id_genero_musical
+                     WHERE it.id_musico = m.id_usuario) AS generos,
+                   EXISTS (SELECT 1 FROM Swipe sw
+                            WHERE sw.id_usuario_realizou = ? AND sw.id_usuario_encontrado = m.id_usuario) AS avaliado,
+                   EXISTS (SELECT 1 FROM Participa p
+                            WHERE p.id_musico = m.id_usuario AND p.id_grupo_musical = ?
+                              AND p.situacao = 'Ativo') AS integrante,
+                   %s AS combina
+              FROM Musico m
+              JOIN Usuario u ON u.id_usuario = m.id_usuario
+              LEFT JOIN Localizacao l ON l.id_localizacao = u.id_localizacao
+             ORDER BY m.id_usuario
+            """.formatted(withFit ? """
+                EXISTS (SELECT 1 FROM vw_recomendacao_vagas r
+                          JOIN Vaga v ON v.id_vaga = r.id_vaga
+                         WHERE r.id_musico = m.id_usuario AND v.id_grupo_musical = ?)""" : "NULL");
+        try (PreparedStatement s = c.prepareStatement(sql)) {
+            s.setInt(1, user);
+            s.setInt(2, user);
+            if (withFit) s.setInt(3, user);
+            try (ResultSet r = s.executeQuery()) {
+                while (r.next()) rows.add(map(
+                        "id", r.getInt(1), "name", r.getString(2), "artist", r.getString(3),
+                        "level", r.getString(4), "category", r.getString(5), "bio", r.getString(6),
+                        "availability", r.getString(7), "city", r.getString(8),
+                        "instruments", r.getString(9), "genres", r.getString(10),
+                        "swiped", r.getBoolean(11), "member", r.getBoolean(12),
+                        "fits", withFit ? (Object) r.getBoolean(13) : null));
+            }
+        }
+        return rows;
+    }
+
+    /** Generos para o cadastro de grupo (Grupo_Genero). */
+    private static List<Map<String, Object>> genres(Connection c) throws SQLException {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        try (PreparedStatement s = c.prepareStatement(
+                "SELECT id_genero_musical, nome FROM Genero_Musical ORDER BY nome");
+             ResultSet r = s.executeQuery()) {
+            while (r.next()) rows.add(map("id", r.getInt(1), "name", r.getString(2)));
+        }
+        return rows;
+    }
+
+    /**
+     * Vagas abertas do proprio grupo (perfil de grupo). Com withCandidates,
+     * quantos musicos combinam com cada uma em vw_recomendacao_vagas.
+     */
+    private static List<Map<String, Object>> ownVacancies(Connection c, int group, boolean withCandidates)
+            throws SQLException {
+        List<Map<String, Object>> rows = new ArrayList<>();
+        String sql = """
+            SELECT v.id_vaga, v.funcao_instrumento, v.nivel_minimo, v.descricao,
+                   %s AS candidatos
+              FROM Vaga v
+             WHERE v.id_grupo_musical = ? AND v.situacao = 'Aberta'
+             ORDER BY v.id_vaga DESC
+            """.formatted(withCandidates
+                ? "(SELECT COUNT(*) FROM vw_recomendacao_vagas r WHERE r.id_vaga = v.id_vaga)" : "NULL");
+        try (PreparedStatement s = c.prepareStatement(sql)) {
+            s.setInt(1, group);
+            try (ResultSet r = s.executeQuery()) {
+                while (r.next()) rows.add(map(
+                        "id", r.getInt(1), "title", r.getString(2), "level", r.getString(3),
+                        "description", r.getString(4), "groupId", group,
+                        "candidates", withCandidates ? (Object) r.getInt(5) : null));
+            }
         }
         return rows;
     }

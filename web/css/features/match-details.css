@@ -4,6 +4,26 @@
 .match-head h2 { margin-top: var(--space-2); font: var(--text-title-2); letter-spacing: var(--tracking-tight); }
 .match-head p { font: var(--text-subhead); color: var(--color-label-2); }
 
+.chat-messages {
+  display: grid; align-content: start; gap: var(--space-2);
+  min-height: 120px; max-height: 280px; overflow-y: auto;
+  padding: var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface-in-sheet);
+  overscroll-behavior: contain;
+}
+.chat-empty { align-self: center; padding: var(--space-5); text-align: center; font: var(--text-subhead); color: var(--color-label-2); }
+.chat-line { display: flex; justify-content: flex-start; }
+.chat-line.is-mine { justify-content: flex-end; }
+.chat-bubble { max-width: 85%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); background: var(--color-fill); }
+.chat-line.is-mine .chat-bubble { background: var(--color-accent); color: #fff; }
+.chat-bubble p { font: var(--text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
+.chat-bubble time { display: block; margin-top: var(--space-1); text-align: right; font: var(--text-caption); opacity: 0.72; }
+.chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; margin: var(--space-3) 0 var(--space-6); }
+.chat-form textarea.field { min-height: var(--size-button); max-height: 160px; }
+.chat-form .field-error { grid-column: 1 / -1; }
+.chat-form .btn { padding-inline: var(--space-4); }
+
 .convert { display: grid; gap: var(--space-3); }
 .convert-done { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-4) 0; text-align: center; }
 .convert-done p { font: var(--text-headline); }

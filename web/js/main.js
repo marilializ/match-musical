@@ -17,10 +17,9 @@ import * as discover from './pages/discover/discover.js';
 import * as vagas from './pages/vagas/vagas.js';
 import * as matches from './pages/matches/matches.js';
 import * as perfil from './pages/perfil/perfil.js';
-import * as painel from './pages/painel/painel.js';
 
-const PAGES = { descobrir: discover, vagas, matches, painel, perfil };
-const TITLES = { descobrir: 'SYNC', vagas: 'Vagas · SYNC', matches: 'Matches · SYNC', painel: 'Painel · SYNC', perfil: 'Perfil · SYNC' };
+const PAGES = { descobrir: discover, vagas, matches, perfil };
+const TITLES = { descobrir: 'SYNC', vagas: 'Vagas · SYNC', matches: 'Matches · SYNC', perfil: 'Perfil · SYNC' };
 
 const tabbar = document.querySelector('.tabbar');
 const tabs = [...tabbar.querySelectorAll('.tab')];

@@ -25,15 +25,12 @@
   <link rel="stylesheet" href="/css/components/toast.css">
   <link rel="stylesheet" href="/css/components/celebration.css">
   <link rel="stylesheet" href="/css/components/meter.css">
-  <link rel="stylesheet" href="/css/components/chart.css">
   <link rel="stylesheet" href="/css/components/dropdown.css">
-  <link rel="stylesheet" href="/css/components/calendar.css">
   <link rel="stylesheet" href="/css/features/group-details.css">
   <link rel="stylesheet" href="/css/features/match-details.css">
   <link rel="stylesheet" href="/css/pages/discover.css">
   <link rel="stylesheet" href="/css/pages/vagas.css">
   <link rel="stylesheet" href="/css/pages/perfil.css">
-  <link rel="stylesheet" href="/css/pages/painel.css">
   <script type="module" src="/js/main.js"></script>
 </head>
 <body>
@@ -61,8 +58,6 @@
     <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7.5 4L4 7.5 7.5 11M4 7.5h14M16.5 13l3.5 3.5-3.5 3.5M20 16.5H6"/></symbol>
     <symbol id="i-users" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16.5 14.5c2.4.1 4.3 1.5 5 4"/></symbol>
     <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M10 3l1.9 5.1L17 10l-5.1 1.9L10 17l-1.9-5.1L3 10l5.1-1.9zM18 14l.9 2.1L21 17l-2.1.9L18 20l-.9-2.1L15 17l2.1-.9z"/></symbol>
-    <symbol id="i-chart" viewBox="0 0 24 24"><rect x="3.5" y="12" width="4" height="8" rx="1.5"/><rect x="10" y="4" width="4" height="16" rx="1.5"/><rect x="16.5" y="8.5" width="4" height="11.5" rx="1.5"/></symbol>
-    <symbol id="i-chart-fill" viewBox="0 0 24 24"><rect x="3.5" y="12" width="4" height="8" rx="1.5" fill="currentColor"/><rect x="10" y="4" width="4" height="16" rx="1.5" fill="currentColor"/><rect x="16.5" y="8.5" width="4" height="11.5" rx="1.5" fill="currentColor"/></symbol>
     <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5.5l11-2.5v12.5"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="15.5" r="2.5"/></symbol>
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-person-add" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2.5 20.5c1.2-3.8 4.2-5.5 7.5-5.5 1.6 0 3.1.4 4.4 1.2M18.5 13.5v6M15.5 16.5h6"/></symbol>
@@ -74,7 +69,6 @@
     <section class="view view-discover" id="view-descobrir" aria-label="Descobrir"></section>
     <section class="view" id="view-vagas" aria-label="Vagas" hidden></section>
     <section class="view" id="view-matches" aria-label="Matches" hidden></section>
-    <section class="view" id="view-painel" aria-label="Painel" hidden></section>
     <section class="view" id="view-perfil" aria-label="Perfil" hidden></section>
 
     <!-- Tab bar no celular; sidebar a partir de 768px -->
@@ -96,11 +90,6 @@
           <svg class="icon icon-off" aria-hidden="true"><use href="#i-heart"/></svg>
           <svg class="icon icon-on" aria-hidden="true"><use href="#i-heart-fill"/></svg>
           <span>Matches</span><span class="tab-badge" id="matches-badge" hidden></span>
-        </a>
-        <a class="tab" href="#painel" data-tab="painel">
-          <svg class="icon icon-off" aria-hidden="true"><use href="#i-chart"/></svg>
-          <svg class="icon icon-on" aria-hidden="true"><use href="#i-chart-fill"/></svg>
-          <span>Painel</span>
         </a>
         <a class="tab" href="#perfil" data-tab="perfil">
           <svg class="icon icon-off" aria-hidden="true"><use href="#i-person"/></svg>

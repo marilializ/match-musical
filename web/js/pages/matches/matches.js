@@ -1,6 +1,6 @@
 /**
  * Tela Matches.
- *   Conexões  → os matches do perfil; tocar abre a sheet (entrar no grupo, histórico)
+ *   Conexões  → os matches do perfil; tocar abre a conversa e os detalhes
  *   Histórico → mudanças de situação (Log_Match), filtráveis pela nova situação
  */
 import { state, isGroupProfile } from '../../core/state.js';
@@ -47,7 +47,10 @@ export function init(section) {
   on('user', () => { local.log = null; local.logKey = ''; render(); });
 }
 
-export function onShow() { ensure(); }
+export function onShow() {
+  ensure();
+  if (state.data && !state.demo) repo.load();
+}
 
 function onClick(event) {
   const target = event.target;

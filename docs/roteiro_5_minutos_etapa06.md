@@ -4,7 +4,7 @@
 
 | Tempo | Tela e ação | Resultado esperado | Altera banco? |
 | --- | --- | --- | --- |
-| 0:00–0:40 | Swing → **Dashboard → Visão geral** (ou Web → **Painel**, que mostra o mesmo dashboard). Mostrar os cartões e os 6 gráficos: nível (moda), instrumentos, pizza, semanas, histograma (média/mediana/moda/variância/desvio) e dispersão (Pearson). Aplicar período `2026-10-01` a `2026-11-03` e depois **Limpar**. | Cartões e gráficos 3 a 5 mudam; os dados vêm de `DashboardDAO`. | Não |
+| 0:00–0:40 | Swing → **Dashboard → Visão geral**. Mostrar os cartões e os 6 gráficos: nível (moda), instrumentos, pizza, semanas, histograma (média/mediana/moda/variância/desvio) e dispersão (Pearson). Aplicar período `2026-10-01` a `2026-11-03` e depois **Limpar**. | Cartões e gráficos 3 a 5 mudam; os dados vêm de `DashboardDAO`. | Não |
 | 0:40–1:30 | Swing → **Swipes e Matches**. Mostrar listagens. Inserir swipe `Like` de #2 para #64 (já existe o inverso no seed). | Novo swipe e novo match; atualizar o dashboard para ver a pizza mudar. | Sim |
 | 1:30–2:10 | Na aba **Matches e log**, selecionar o match novo e alterar situação de `Ativo` para `Encerrado`. | Linha `Ativo → Encerrado` aparece no histórico logo abaixo. | Sim |
 | 2:10–3:00 | Web → **Vagas → Para você**: buscar uma função e tocar num chip de nível; depois **Perfil**. | View e função de compatibilidade mudam as recomendações; o anel mostra a taxa de retribuição. | Não |

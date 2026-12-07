@@ -25,8 +25,7 @@ Abra http://127.0.0.1:8080. A porta muda com `SYNC_WEB_PORT`. O servidor escuta 
 |---|---|---|
 | **Descobrir** | A primeira tela: só o deck de grupos e os botões. **Ver mais** (ou tocar no card) mostra os detalhes — descrição, o que cada vaga pede e os integrantes. | `Swipe`, `tr_swipe_cria_match`, `vw_integrantes_grupo` |
 | **Vagas** | *Para você*: vagas com gênero em comum e nível compatível, com resumo. *Todas*: todas as vagas abertas. Busca e nível valem para as duas. | `vw_recomendacao_vagas`, `fn_compatibilidade_vaga` |
-| **Matches** | *Conexões*: tocar num match permite entrar no grupo. *Histórico*: mudanças de situação, filtráveis. | `sp_converter_match_em_participacao`, `Log_Match` |
-| **Painel** | O dashboard da Etapa 6. *Visão geral*, em duas seções: **Atividade** (o que muda com o período, com o filtro de datas no cabeçalho dela: matches, ativos, convertidos, mensagens; swipes e matches por semana, decisões, mensagens por match com média/mediana/moda/variância/desvio) e **Comunidade** (todo o histórico: músicos, grupos, vagas, retribuição; instrumentos, níveis com a moda, dispersão com Pearson). Cada gráfico abre com a resposta em uma linha, traz o próprio filtro e tem "Ver dados" com a tabela. *Consultas*: as 12 consultas das Etapas 3 e 4 (lista ao lado no desktop, seletor no celular), com parâmetro e destaque (auditoria colorida por diagnóstico). Só funciona com o banco conectado. | os mesmos SELECTs do `DashboardDAO` (Swing) |
+| **Matches** | *Conexões*: cada match abre uma conversa entre os dois perfis; é possível ler e enviar mensagens, além de entrar no grupo. *Histórico*: mudanças de situação, filtráveis. | `Mensagem`, `sp_converter_match_em_participacao`, `Log_Match` |
 | **Perfil** | Seus números, trocar perfil e sincronizar grupos. | `fn_taxa_retribuicao_usuario`, `sp_sincronizar_situacao_grupos` |
 
 Quando um objeto não está instalado no banco, só a seção dele mostra "indisponível"; o resto funciona.
@@ -58,9 +57,8 @@ web/
 └── js/
     ├── main.js             boot e roteamento por hash (#descobrir, #vagas, #matches, #perfil)
     ├── core/               estado, eventos, API, demonstração, repositório, física de mola
-    ├── ui/                 componentes genéricos: sheet, toast, lista, segmented, chips, avatar, tabela,
-    │                       dropdown (<sync-dropdown>), calendário de período (<sync-date-range>) e popover…
-    │   └── charts/         gráficos SVG (barras, rosca, linha, histograma, dispersão) + kit comum
+    ├── ui/                 componentes genéricos: sheet, toast, lista, segmented, chips, avatar,
+    │                       dropdown (<sync-dropdown>) e popover…
     ├── features/           domínio compartilhado: swipe, sheet do grupo, sheet do match, celebração
     └── pages/              uma pasta por tela; cada uma exporta init(section) e onShow()
 ```

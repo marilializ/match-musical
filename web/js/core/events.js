@@ -6,7 +6,7 @@
  *   user            o perfil escolhido mudou (antes de recarregar)
  *   deck            mudou o que entra no deck (decisão tomada, filtro)
  *   matches         a lista de matches mudou
- *   match           { group, match } — um swipe acabou de criar um match
+ *   match           { target, match } — um swipe acabou de criar um match
  *   swipe:reverted  { groupId, decision } — não deu para salvar; o card volta
  */
 const listeners = new Map();

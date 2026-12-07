@@ -55,6 +55,11 @@ const LOG = [
   { match: 1, from: 'Pendente', to: 'Ativo', when: '15/09/2026 10:12' },
 ];
 
+const MESSAGES = [
+  { id: 1, match: 1, senderId: 41, content: 'Oi! Gostamos do seu perfil. Vamos conversar?', sentAt: '15/09/2026 10:10' },
+  { id: 2, match: 1, senderId: 1, content: 'Claro! Qual é o repertório de vocês?', sentAt: '15/09/2026 10:12' },
+];
+
 const MEMBERS = {
   31: [{ id: 11, name: 'Rafael Lima', role: 'Guitarrista', since: '03/03/2024' }, { id: 12, name: 'Bia Torres', role: 'Baixista', since: '12/08/2024' }],
   32: [{ id: 13, name: 'Helena Prado', role: 'Spalla', since: '01/02/2022' }, { id: 14, name: 'Caio Mendes', role: 'Violoncelo', since: '10/06/2023' }, { id: 15, name: 'Lia Duarte', role: 'Flauta', since: '15/01/2025' }],
@@ -73,8 +78,10 @@ export function createDemoBackend() {
     vacancies: structuredClone(VACANCIES),
     matches: structuredClone(MATCHES),
     log: structuredClone(LOG),
+    messages: structuredClone(MESSAGES),
   };
   let nextMatchId = 100;
+  let nextMessageId = 3;
   const groupOf = (id) => db.groups.find((group) => group.id === Number(id));
   const vacancyView = (vacancy) => {
     const group = groupOf(vacancy.groupId);
@@ -133,6 +140,20 @@ export function createDemoBackend() {
       await wait(120);
       const rows = db.log.filter((entry) => (!match || entry.match === Number(match)) && (!situacao || entry.to === situacao));
       return { rows: structuredClone(rows) };
+    },
+
+    async messages(user, matchId) {
+      const match = db.matches.find((item) => item.id === Number(matchId));
+      if (!match || (Number(user) !== 1 && Number(user) !== match.otherId)) throw fail('Este match não pertence ao perfil selecionado.', 404);
+      return { messages: structuredClone(db.messages.filter((message) => message.match === match.id)) };
+    },
+
+    async sendMessage(user, matchId, content) {
+      await this.messages(user, matchId);
+      const text = String(content).trim();
+      if (!text || text.length > 2000) throw fail('Escreva uma mensagem de até 2000 caracteres.');
+      db.messages.push({ id: nextMessageId++, match: Number(matchId), senderId: Number(user), content: text, sentAt: nowBR() });
+      return { ok: true };
     },
 
     async convert(user, matchId, role) {

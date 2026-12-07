@@ -27,7 +27,7 @@
 @starting-style { .floating:popover-open { opacity: 0; transform: translateY(var(--de)) scale(0.98); } }
 
 /* ---------- Gatilho (cápsula, como o chip) ---------- */
-sync-dropdown, sync-date-range { position: relative; display: inline-flex; max-width: 100%; min-width: 0; vertical-align: middle; }
+sync-dropdown { position: relative; display: inline-flex; max-width: 100%; min-width: 0; vertical-align: middle; }
 .dd-trigger {
   display: inline-flex; align-items: center; gap: var(--space-2);
   width: 100%; min-width: 0; height: var(--size-chip);

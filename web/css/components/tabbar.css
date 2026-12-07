@@ -18,9 +18,9 @@
   -webkit-backdrop-filter: var(--material-blur); backdrop-filter: var(--material-blur);
   box-shadow: var(--shadow-md), inset 0 0 0 1px var(--material-edge);
 }
-.tabbar-items { position: relative; height: 100%; display: grid; grid-template-columns: repeat(var(--tabs, 5), 1fr); }
+.tabbar-items { position: relative; height: 100%; display: grid; grid-template-columns: repeat(var(--tabs, 4), 1fr); }
 .tab-lens {
-  position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% / var(--tabs, 5));
+  position: absolute; top: 0; bottom: 0; left: 0; width: calc(100% / var(--tabs, 4));
   border-radius: var(--radius-pill);
   background: var(--color-fill);
   transform: translateX(calc(var(--tab, 0) * 100%));

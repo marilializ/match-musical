@@ -32,7 +32,7 @@ function celebrate(target, match) {
       <h2 class="celebration-title" id="celebration-title">Deu match!</h2>
       <p class="celebration-text">${isGroupProfile() ? 'Vocês' : 'Você'} e ${esc(name)} se curtiram.</p>
       <div class="celebration-buttons">
-        <button class="btn btn-light btn-block" type="button" data-see-match>Ver match</button>
+        <button class="btn btn-light btn-block" type="button" data-see-match>Abrir chat</button>
         <button class="btn btn-ghost-light btn-block" type="button" data-keep-going>Continuar</button>
       </div>
     </div>`;
@@ -53,7 +53,7 @@ function celebrate(target, match) {
     if (event.target.closest('[data-see-match]')) {
       close(() => {
         location.hash = 'matches';
-        openMatchSheet(match.id);
+        openMatchSheet(match.id, { focusChat: true });
       });
     }
   });

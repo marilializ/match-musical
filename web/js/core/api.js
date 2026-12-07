@@ -33,6 +33,8 @@ export const api = {
   members: (group) => request(`/api/groups/members?${query({ group })}`),
   /** Log_Match (tr_match_log_situacao), com filtros */
   matchLog: (user, { match = '', situacao = '' } = {}) => request(`/api/matches/log?${query({ user, match, situacao })}`),
+  messages: (user, match) => request(`/api/matches/messages?${query({ user, match })}`),
+  sendMessage: (user, match, content) => request('/api/matches/messages', { method: 'POST', body: { user, match, content } }),
   /** sp_converter_match_em_participacao */
   convert: (user, match, role) => request('/api/matches/convert', { method: 'POST', body: { user, match, role } }),
   /** Cadastro sem senha: Usuario + Musico, ou Usuario + Grupo_Musical + subtipo + primeira Vaga */
@@ -43,10 +45,4 @@ export const api = {
   candidates: (user, vaga) => request(`/api/vacancies/candidates?${query({ user, vaga })}`),
   /** sp_sincronizar_situacao_grupos */
   syncGroups: () => request('/api/groups/sync', { method: 'POST', body: {} }),
-  /** Painel: indicadores e os 6 gráficos (DashboardDAO), com filtros opcionais */
-  dashboard: (filtros = {}) => request(`/api/dashboard?${query(filtros)}`),
-  /** As 12 consultas das Etapas 3 e 4 e as opções dos parâmetros */
-  consultas: () => request('/api/consultas'),
-  /** Executa a consulta "numero" com o valor do parâmetro (ou sem) */
-  executarConsulta: (numero, valor) => request(`/api/consultas/executar?${query({ numero, valor })}`),
 };

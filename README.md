@@ -70,7 +70,7 @@ Tambem da para executar `Main` direto pela IDE.
 
 ## Interface web responsiva (em desenvolvimento)
 
-A interface de swipe (celular, tablet e desktop) esta em [`web/`](web/README.md), com Descobrir, Vagas, Matches, **Painel** e Perfil. O **Painel** e o dashboard da Etapa 6 no navegador: os mesmos indicadores, os 6 graficos e as 12 consultas do dashboard Swing, lidos pelos mesmos SELECTs do `DashboardDAO` (endpoints `/api/dashboard`, `/api/consultas` e `/api/consultas/executar`). O servidor local le o MySQL pelo mesmo `ConnectionFactory` do app Swing. Inicie com `mvn compile exec:java "-Dexec.mainClass=WebMain"` (as aspas sao necessarias no PowerShell) e abra `http://127.0.0.1:8080`. Sem banco, a tela mostra dados de demonstracao.
+A interface de swipe (celular, tablet e desktop) esta em [`web/`](web/README.md), com Descobrir, Vagas, Matches e Perfil. O servidor local le o MySQL pelo mesmo `ConnectionFactory` do app Swing. Inicie com `mvn compile exec:java "-Dexec.mainClass=WebMain"` (as aspas sao necessarias no PowerShell) e abra `http://127.0.0.1:8080`. Sem banco, a tela mostra dados de demonstracao.
 
 A selecao de perfil ainda nao e login; por seguranca, o servidor atende apenas em `127.0.0.1`. Consulte [`web/README.md`](web/README.md) para detalhes.
 

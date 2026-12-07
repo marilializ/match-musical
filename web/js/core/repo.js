@@ -159,26 +159,18 @@ export async function members(groupId) {
   return rows;
 }
 
-/* ---------- Painel (dashboard) ---------- */
-// O painel só mostra dados do banco: na demonstração ele fica indisponível.
-const semBanco = () => Object.assign(new Error('O painel lê o banco de dados. Conecte o MySQL para ver os números.'), { status: 503, semBanco: true });
-
-export async function dashboard(filtros) {
-  if (state.demo) throw semBanco();
-  return api.dashboard(filtros);
-}
-export async function consultas() {
-  if (state.demo) throw semBanco();
-  return api.consultas();
-}
-export async function executarConsulta(numero, valor) {
-  if (state.demo) throw semBanco();
-  return api.executarConsulta(numero, valor);
-}
-
 /** Histórico de situação. Devolve null se a tabela de log não existe no banco. */
 export async function matchLog(filters) {
   if (!state.demo && state.data?.matchLog === null) return null;
   const result = await backend().matchLog(state.userId, filters);
   return (result.rows ?? []).map((row) => ({ ...row, match: Number(row.match) }));
+}
+
+export async function messages(matchId) {
+  const result = await backend().messages(state.userId, matchId);
+  return (result.messages ?? []).map((message) => ({ ...message, id: Number(message.id), senderId: Number(message.senderId) }));
+}
+
+export async function sendMessage(matchId, content) {
+  await backend().sendMessage(state.userId, matchId, content);
 }

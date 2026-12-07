@@ -46,6 +46,7 @@ export function matchRow(match, { isNew = false } = {}) {
     leading: avatar(match.otherId, match.name),
     title: match.name,
     subtitle: [match.otherIsGroup ? 'Grupo' : 'Músico', match.created ? `desde ${match.created}` : ''].filter(Boolean).join(' · '),
+    subtitle2: 'Abrir conversa',
     trailing: badge,
     chevron: true,
     attrs: `data-open-match="${match.id}"`,

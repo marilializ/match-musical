@@ -85,7 +85,11 @@
 
 .audit-legend { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-bottom: var(--space-3); }
 .query-table { margin-bottom: var(--space-4); }
-.query-table .table-wrap { max-height: 560px; background: var(--color-surface); }
+@media (min-width: 768px) {
+  .query-table .table-wrap { max-height: 560px; background: var(--color-surface); }
+}
+/* No celular a tabela não tem rolagem vertical própria (rolagem dentro de rolagem prende o dedo):
+   a página rola inteira. O fundo e a sombra de "tem mais colunas" vêm de chart.css. */
 .sql-box { padding: var(--space-3) var(--space-4); border-radius: var(--radius-xl); background: var(--color-surface); }
 .sql-box pre {
   margin: var(--space-2) 0 0; overflow: auto; max-height: 360px;

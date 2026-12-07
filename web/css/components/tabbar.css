@@ -36,6 +36,7 @@
 }
 .tab:active { transform: scale(var(--press-scale)); }
 .tab[aria-current="page"] { color: var(--color-accent-text); }
+.tab > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tab .icon-on, .tab[aria-current="page"] .icon-off { display: none; }
 .tab[aria-current="page"] .icon-on { display: block; }
 .tab-badge {
@@ -49,6 +50,13 @@
 }
 
 .tabbar-brand, .tabbar-status { display: none; }
+
+/* Celulares estreitos (até 374px, ex.: iPhone SE, Android de entrada): a cápsula ganha largura
+   e o rótulo encolhe, para "Descobrir" caber inteiro dentro da lente da aba ativa. */
+@media (max-width: 374.98px) {
+  .tabbar { left: var(--space-2); right: var(--space-2); }
+  .tab { font-size: 0.6875rem; letter-spacing: -0.01em; }
+}
 
 @media (hover: hover) {
   .tab:not([aria-current="page"]):hover { color: var(--color-label); }

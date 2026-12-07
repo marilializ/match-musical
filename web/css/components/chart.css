@@ -138,6 +138,26 @@
 .data-table tr.is-warn td { background: color-mix(in srgb, var(--color-warning) 16%, transparent); }
 .data-table tr.is-bad td { background: color-mix(in srgb, var(--color-nope) 14%, transparent); }
 
+/* Celular: a tabela rola de lado com o dedo; a 1ª coluna (o identificador) fica presa à esquerda
+   e uma sombra na borda avisa que tem mais colunas escondidas. */
+@media (max-width: 767.98px) {
+  .table-wrap {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior-x: contain;
+    background:
+      linear-gradient(to left, var(--color-surface), transparent) right / 24px 100% no-repeat local,
+      radial-gradient(farthest-side at 100% 50%, rgb(0 0 0 / .35), transparent) right / 12px 100% no-repeat scroll,
+      var(--color-surface);
+  }
+  .data-table { font: var(--text-footnote); font-variant-numeric: tabular-nums; }
+  .data-table :is(th, td):first-child {
+    position: sticky; left: 0; z-index: 1;
+    background: var(--color-surface);
+    box-shadow: inset -1px 0 0 var(--color-separator);
+  }
+  .data-table th:first-child { z-index: 2; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .chart-tip { transform: none; }
   .chart-body .hover-group:hover :is(.dot, .slice) { transform: none; }

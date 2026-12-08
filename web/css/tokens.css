@@ -1,5 +1,6 @@
 /*
- * SYNC — design tokens
+ * SYNC — design tokens. Direção "Capa de disco": cada grupo é um disco; a ficha do card
+ * lembra a contracapa, com as vagas listadas como faixas.
  *
  * Regras do sistema:
  *  - Espaçamento e tamanhos: grade de 4 px (todo valor é múltiplo de 4).
@@ -33,8 +34,10 @@
   --radius-md: 12px;    /* campos, carimbos */
   --radius-lg: 16px;    /* blocos internos */
   --radius-xl: 20px;    /* listas agrupadas */
-  --radius-2xl: 24px;   /* card de descoberta */
+  --radius-2xl: 24px;   /* faixa do perfil */
   --radius-3xl: 32px;   /* sheet */
+  --radius-card: 20px;  /* card de descoberta e o painel que sai dele */
+  --radius-sleeve: 4px; /* envelope do disco */
   --radius-pill: 1000px;/* cápsulas: botões, chips, tab bar */
 
   /* ---------- Tamanhos ---------- */
@@ -42,24 +45,27 @@
   --size-icon: 24px;
   --size-hit: 44px;          /* alvo mínimo de toque (HIG) */
   --size-chip: 32px;
-  --size-field: 44px;
+  --size-field: 48px;
   --size-button: 52px;
-  --size-action: 64px;       /* botões de decisão: passar, super like, curtir (todos iguais) */
+  --size-action: 60px;       /* botões de decisão: passar, super like, curtir (todos iguais) */
   --size-avatar-sm: 44px;
   --size-avatar-md: 72px;
-  --size-avatar-lg: 112px;
-  --size-cover: 176px;       /* capa do perfil */
-  --size-ring: 64px;         /* anel de progresso */
+  --size-cover: 96px;        /* faixa no topo do perfil */
+  --size-quote: 3rem;        /* aspas da frase do perfil */
+  --size-ring: 4rem;         /* anel de progresso (64px); cresce com o texto, o número cabe dentro */
   --size-row-icon: 32px;
   --size-row: 64px;          /* linha de lista com avatar */
   --size-row-compact: 52px;  /* linha de lista com ícone */
   --size-header: 56px;
   --size-tabbar: 64px;
   --size-tab-row: 48px;      /* item da sidebar */
+  --size-action-slot: 76px;  /* botão de decisão com o nome embaixo */
+  --size-detail-art: 160px;  /* disco no topo dos detalhes */
+  --size-mini-cover: 40px;   /* capa em miniatura nas listas de vagas */
 
   /* ---------- Layout ----------
    * Breakpoints (media queries não leem variáveis, então ficam documentados aqui):
-   *   compacto  < 768px   tab bar flutuante, sheets de baixo para cima
+   *   compacto  < 768px   tab bar presa embaixo, sheets de baixo para cima
    *   regular  >= 768px   barra de navegação estreita (ícone + rótulo), sheets centralizadas,
    *                       "Ver mais" abre o card lateral colado ao card do deck
    *   amplo    >= 1200px  a barra vira sidebar completa
@@ -67,11 +73,26 @@
    */
   --size-rail: 88px;         /* navegação estreita (768–1199px) */
   --size-rail-item: 56px;
+  --text-rail-status-max: 11px; /* "Demonstração" cabe na barra estreita */
+  --text-rail-max: 14px;     /* rótulo na barra estreita, mesmo com o texto em 200% */
   --size-sidebar: 264px;
-  --size-deck: 420px;        /* largura máxima do card */
+  --size-deck: 420px;        /* largura máxima do card em pé */
   --size-deck-height: 680px;
+  --size-deck-wide: 940px;   /* card deitado (contracapa aberta), quando o palco é largo */
+  --size-deck-wide-height: 25rem; /* 400px; cresce com o texto ampliado */
+  --ratio-sleeve: 45%;       /* no card deitado, a largura que a capa ocupa */
+  --ratio-panel-short: 64%;  /* detalhes sobre o card, no celular deitado */
   --size-panel: 360px;       /* card lateral de detalhes (amplo), incluindo a parte sob o card */
   --size-reading: 720px;     /* coluna de conteúdo das listas */
+  --size-columns: 1120px;    /* duas colunas: filtros e lista */
+  --size-filters: 320px;
+  --size-fade: 32px;         /* borda esmaecida de uma linha que rola */
+  --size-match-card: 18.75rem; /* 300px; em rem: com texto ampliado, menos cartões por linha */
+  --size-match-tile: 9rem;   /* match recente no perfil; em rem para acompanhar o texto */
+  --size-match-tile-wide: 12rem; /* o mesmo, em duas colunas: nome em menos linhas */
+  --size-sheet-wide: 960px;  /* conversa no notebook */
+  --size-chat-min: 120px;
+  --size-record: 152px;      /* capa de cada lado no "Deu match!" (máximo) */
   --size-narrow: 480px;      /* celebração, formulários curtos */
   --size-sheet: 560px;       /* sheet centralizada (regular) */
 
@@ -90,9 +111,8 @@
 
   /*            peso   tamanho/entrelinha      papel */
   --text-display:     800 2.5rem/2.75rem var(--font-display);    /* 40/44 — "Deu match!" */
-  --text-large-title: 700 2.125rem/2.5rem var(--font-display);   /* 34/40 — título da aba */
-  --text-title-1:     700 1.75rem/2rem var(--font-display);      /* 28/32 — nome no card */
-  --text-title-2:     700 1.375rem/1.75rem var(--font-sans);  /* 22/28 — título de sheet */
+  --text-large-title: 800 2.125rem/2.5rem var(--font-display);   /* 34/40 — título da aba */
+  --text-title-2:     800 1.375rem/1.75rem var(--font-display);  /* 22/28 — título de sheet */
   --text-title-3:     600 1.25rem/1.5rem var(--font-sans);    /* 20/24 — título de seção */
   --text-headline:    600 1.0625rem/1.5rem var(--font-sans);  /* 17/24 — título de linha, botão */
   --text-body:        400 1.0625rem/1.5rem var(--font-sans);  /* 17/24 — texto corrido */
@@ -103,44 +123,84 @@
   --text-stat:        800 2.5rem/2.75rem var(--font-display); /* 40/44 — números do perfil */
   --text-hero:        800 2rem/2.25rem var(--font-display);   /* 32/36 — seu nome no perfil */
 
+  /* Contracapa: nome do grupo, faixas (funções) e dados. Os degraus menores entram quando
+     o card tem pouca altura ou o nome é muito longo (ver components/card.css). */
+  --text-name-xl:  800 1.875rem/2.125rem var(--font-display);     /* 30/34 */
+  --text-name-l:   800 1.625rem/1.875rem var(--font-display);     /* 26/30 */
+  --text-name-m:   800 1.5rem/1.8125rem var(--font-display);      /* 24/29 */
+  --text-name-s:   800 1.25rem/1.5625rem var(--font-display);     /* 20/25 */
+  --text-name-xs:  800 1.0625rem/1.3125rem var(--font-display);   /* 17/21 */
+  --text-name-xxs: 800 0.9375rem/1.125rem var(--font-display);    /* 15/18 */
+  --text-track-xl: 700 1.5rem/1.875rem var(--font-display);       /* 24/30 */
+  --text-track-l:  700 1.375rem/1.75rem var(--font-display);      /* 22/28 */
+  --text-track-m:  700 1.1875rem/1.5rem var(--font-display);      /* 19/24 */
+  --text-track-s:  700 0.9375rem/1.25rem var(--font-display);     /* 15/20 */
+  --text-fact-l:   600 0.9375rem/1.25rem var(--font-sans);        /* 15/20 */
+  --text-fact-m:   600 0.8125rem/1.125rem var(--font-sans);       /* 13/18 */
+  --text-tag:      500 0.8125rem/1.25rem var(--font-sans);        /* 13/20 */
+  --text-tag-s:    500 0.75rem/1.125rem var(--font-sans);         /* 12/18 */
+  --text-row-title: 700 1.125rem/1.5rem var(--font-display);      /* 18/24 */
+  --text-stamp:    800 2rem/2.75rem var(--font-display);          /* 32/44 */
+  --text-stamp-s:  800 1.375rem/2rem var(--font-display);         /* 22/32 */
+
   --tracking-tight: -0.02em;
   --tracking-display: -0.03em;
 
-  /* ---------- Cor (claro) ---------- */
-  --color-bg: #F2F2F7;
-  --color-bg-outer: #E5E5EA;
+  /* ---------- Cor (claro) ----------
+   * Neutros puxados para o vinho da marca. Contraste conferido (AA) nos dois temas. */
+  --color-bg: #F6F2F4;
+  --color-bg-outer: #EDE6E9;
   --color-surface: #FFFFFF;            /* listas, cards de conteúdo */
-  --color-surface-raised: #FFFFFF;     /* botões redondos, thumb do segmented */
-  --color-surface-sheet: #F2F2F7;
+  --color-surface-raised: #FFFFFF;     /* botões redondos, menus */
+  --color-surface-sheet: #F6F2F4;
   --color-surface-in-sheet: #FFFFFF;
-  --color-fill: rgba(118, 118, 128, 0.12);
-  --color-fill-strong: rgba(118, 118, 128, 0.2);
-  --color-label: #000000;
-  --color-label-2: #6C6C72;            /* secundário — 4.6:1 sobre o fundo */
-  --color-label-3: #A1A1A6;            /* só decorativo / desabilitado */
-  --color-separator: rgba(60, 60, 67, 0.16);
-  --color-inverse: #000000;
-  --color-on-inverse: #FFFFFF;
+  --color-fill: rgba(110, 50, 75, 0.1);
+  --color-fill-strong: rgba(110, 50, 75, 0.18);
+  --color-label: #2A0A18;
+  --color-label-2: #6E525E;            /* secundário — 6:1 sobre o fundo */
+  --color-label-3: #A58F99;            /* só decorativo / desabilitado */
+  --color-separator: #E7DBE0;
+  --color-line: #E7DBE0;               /* linhas entre faixas */
+  --color-leader: #D5C2CA;             /* pontilhado que liga a função ao nível */
+  --color-control-border: #D5C2CA;     /* contorno de chips e etiquetas (o texto já identifica) */
+  --color-field-border: #8F7480;       /* contorno de busca e campos: 3:1, como pede o WCAG */
+  --color-inverse: #2A0A18;
+  --color-on-inverse: #F6F2F4;
 
-  --color-accent: #E6194B;             /* preenchimento com texto branco (4.6:1) */
-  --color-accent-text: #D70F4A;        /* texto/ícone de destaque sobre o fundo */
+  --color-accent: #C4104A;             /* preenchimento com texto branco (5.9:1) */
+  --color-accent-text: #B40A40;        /* texto/ícone de destaque sobre o fundo */
   --brand-orange: #FF5E3A;
   --brand-pink: #FF2D55;
   --brand-wine: #8A1538;
   --brand-night: #2A0A18;
   --gradient-brand: linear-gradient(135deg, var(--brand-pink) 0%, var(--brand-orange) 100%);
+  --color-on-brand: #2A0A18;           /* texto sobre o gradiente: branco não passa no contraste */
+  --celebration-groove: rgba(255, 255, 255, 0.2);  /* sulcos no fundo do "Deu match!" */
+  --celebration-glow: rgba(255, 255, 255, 0.28);
+  --celebration-wave: rgba(255, 255, 255, 0.95);
+  --color-on-solid: #FFFFFF;           /* texto/ícone sobre as cores cheias (accent, *-solid) */
 
-  --color-like: #16A34A;
-  --color-like-text: #15803D;
-  --color-like-solid: #16A34A;         /* preenchimento com ícone branco (3.3:1), igual nos dois temas */
-  --color-nope: #FF3B30;
-  --color-super: #007AFF;
+  --color-like: #0F7A37;
+  --color-like-text: #0F7A37;
+  --color-like-solid: #0F7A37;         /* preenchimentos iguais nos dois temas */
+  --color-nope: #C81E17;
+  --color-nope-solid: #C81E17;
+  --color-super: #0062CC;
   --color-super-text: #0062CC;
-  --color-warning: #FF9500;
-  --color-warning-text: #B25000;
+  --color-super-solid: #0062CC;
+  --color-warning: #E08A00;
+  --color-warning-text: #9A4600;
 
-  --color-focus: #007AFF;
-  --color-toast: rgba(28, 28, 30, 0.92);
+  --color-focus: #0062CC;
+  --color-toast: rgba(42, 10, 24, 0.95);
+
+  /* Disco de vinil (a arte é gerada em CSS; as cores de cada grupo vêm de ui/avatar.js) */
+  --disc-groove: #171014;
+  --disc-shine: #2C2228;
+  --disc-edge: 0 0 0 0 transparent;    /* no escuro, um fio claro separa o disco do fundo */
+  --disc-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+  --sleeve-shadow: 10px 0 24px rgba(20, 4, 12, 0.35);
+  --on-disc: #FFFFFF;                  /* iniciais no rótulo escuro do disco */
 
   /* Gráficos: categóricas em ordem fixa (validadas: CVD ΔE ≥ 9 nos dois temas).
      Cor segue a entidade (Like é sempre a 1), nunca a posição no ranking. */
@@ -149,20 +209,13 @@
   --chart-3: #1baf7a;   /* verde-água (2.8:1 no claro: sempre com rótulo e tabela) */
   --color-scrim: rgba(0, 0, 0, 0.4);
 
-  /* Sobre o card (fundo sempre escuro, nos dois temas) */
-  --on-card: #FFFFFF;
-  --on-card-2: rgba(255, 255, 255, 0.82);
-  --card-like: #30D158;
-  --card-nope: #FF453A;
-  --card-super: #40A0FF;
-
   /* ---------- Materiais ---------- */
-  --material-bar: rgba(255, 255, 255, 0.78);
+  --material-bar: rgba(246, 242, 244, 0.92);
   --material-blur: saturate(180%) blur(20px);
-  --material-edge: rgba(0, 0, 0, 0.06);
-  --material-on-card: rgba(0, 0, 0, 0.28);
+  --material-edge: rgba(42, 10, 24, 0.08);
 
   /* ---------- Elevação ---------- */
+  --shadow-card: 0 10px 30px rgba(42, 10, 24, 0.14);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.06), 0 1px 1px rgba(0, 0, 0, 0.04);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 1px 4px rgba(0, 0, 0, 0.04);
   --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.16), 0 4px 8px rgba(0, 0, 0, 0.06);
@@ -186,6 +239,12 @@
   --spring-snappy-duration: 420ms;
   --spring-bouncy: linear(0, 0.043, 0.146, 0.28, 0.423, 0.561, 0.685, 0.79, 0.874, 0.938, 0.984, 1.015, 1.034, 1.043, 1.046, 1.044, 1.039, 1.033, 1.027, 1.02, 1.014, 1.01, 1.006, 1.003, 1.001, 0.999, 0.998, 0.998, 0.998, 0.998, 1);
   --spring-bouncy-duration: 750ms;
+  /* coreografia do "Deu match!" */
+  --delay-quick: 80ms;   /* título e botões: quase de imediato */
+  --delay-disc: 220ms;   /* o vinil começa a sair da capa */
+  --delay-meet: 640ms;   /* os discos se encontram: coração e ondas */
+  --delay-wave: 140ms;   /* entre uma onda e outra */
+  --dur-wave: 800ms;
 
   --press-scale: 0.96;
   --press-scale-strong: 0.9;
@@ -206,41 +265,49 @@
 /* ---------- Cor (escuro) ---------- */
 @media (prefers-color-scheme: dark) {
   :root {
-    --color-bg: #000000;
-    --color-bg-outer: #0A0A0C;
-    --color-surface: #1C1C1E;
-    --color-surface-raised: #2C2C2E;
-    --color-surface-sheet: #1C1C1E;
-    --color-surface-in-sheet: #2C2C2E;
-    --color-fill: rgba(118, 118, 128, 0.24);
-    --color-fill-strong: rgba(118, 118, 128, 0.36);
-    --color-label: #FFFFFF;
-    --color-label-2: #AEAEB2;
-    --color-label-3: #636366;
-    --color-separator: rgba(84, 84, 88, 0.6);
-    --color-inverse: #FFFFFF;
-    --color-on-inverse: #000000;
+    --color-bg: #1E0C14;
+    --color-bg-outer: #16080E;
+    --color-surface: #2D1722;
+    --color-surface-raised: #3B222E;
+    --color-surface-sheet: #241019;
+    --color-surface-in-sheet: #35202A;
+    --color-fill: rgba(255, 200, 218, 0.1);
+    --color-fill-strong: rgba(255, 200, 218, 0.18);
+    --color-label: #FFF1F4;
+    --color-label-2: #D3B4C0;
+    --color-label-3: #8C6A78;
+    --color-separator: #4A2C39;
+    --color-line: #5C3A49;
+    --color-leader: #6B4657;
+    --color-control-border: #6B4657;
+    --color-field-border: #8C6A78;
+    --color-inverse: #FFF1F4;
+    --color-on-inverse: #1E0C14;
 
-    --color-accent-text: #FF4F73;
-    --color-like: #30D158;
-    --color-like-text: #30D158;
-    --color-nope: #FF453A;
-    --color-super: #0A84FF;
-    --color-super-text: #409CFF;
+    --color-accent-text: #FF8296;
+    --color-like: #52D67C;
+    --color-like-text: #52D67C;
+    --color-nope: #FF7A70;
+    --color-super: #7DBBFF;
+    --color-super-text: #7DBBFF;
     --color-warning: #FF9F0A;
-    --color-warning-text: #FF9F0A;
+    --color-warning-text: #FFB340;
 
-    --color-focus: #0A84FF;
-    --color-toast: rgba(58, 58, 60, 0.94);
+    --color-focus: #6CB2FF;
+    --color-toast: rgba(74, 44, 57, 0.97);
+
+    --disc-edge: 0 0 0 1px rgba(255, 255, 255, 0.34);
+    --disc-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
 
     --chart-1: #3987e5;
     --chart-2: #d95926;
     --chart-3: #199e70;
-    --color-scrim: rgba(0, 0, 0, 0.6);
+    --color-scrim: rgba(10, 2, 6, 0.66);
 
-    --material-bar: rgba(28, 28, 30, 0.72);
-    --material-edge: rgba(255, 255, 255, 0.08);
+    --material-bar: rgba(30, 12, 20, 0.92);
+    --material-edge: rgba(255, 255, 255, 0.1);
 
+    --shadow-card: 0 10px 30px rgba(0, 0, 0, 0.45);
     --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
     --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.5);
     --shadow-raised: 0 8px 24px rgba(0, 0, 0, 0.55), 0 2px 6px rgba(0, 0, 0, 0.4);
@@ -255,9 +322,8 @@
 @media (min-width: 1024px) and (pointer: fine) {
   :root {
     --text-display:     800 2rem/2.5rem var(--font-display);         /* 32/40 */
-    --text-large-title: 700 1.75rem/2rem var(--font-display);        /* 28/32 */
-    --text-title-1:     700 1.5rem/1.75rem var(--font-display);      /* 24/28 */
-    --text-title-2:     700 1.25rem/1.5rem var(--font-sans);      /* 20/24 */
+    --text-large-title: 800 1.75rem/2rem var(--font-display);        /* 28/32 */
+    --text-title-2:     800 1.25rem/1.5rem var(--font-display);   /* 20/24 */
     --text-title-3:     600 1.0625rem/1.5rem var(--font-sans);    /* 17/24 */
     --text-headline:    600 0.9375rem/1.25rem var(--font-sans);   /* 15/20 */
     --text-body:        400 0.9375rem/1.5rem var(--font-sans);    /* 15/24 */
@@ -269,13 +335,18 @@
     --text-hero:        800 1.75rem/2rem var(--font-display);     /* 28/32 */
 
     --size-chip: 28px;
-    --size-field: 40px;
+    --size-field: 44px;
     --size-button: 44px;
-    --size-action: 56px;
+    --size-action: 52px;
     --size-avatar-sm: 40px;
     --size-row: 56px;
     --size-row-compact: 44px;
-    --size-tab-row: 40px;
+    --size-tab-row: 44px;
     --size-sidebar: 240px;
   }
+}
+
+/* Celular baixo: botões de decisão menores deixam mais altura para o card */
+@media (max-width: 767.98px) and (max-height: 700px) {
+  :root { --size-action: 48px; }
 }

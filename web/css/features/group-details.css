@@ -1,21 +1,20 @@
 /* Detalhes de um grupo: na sheet (celular/tablet) e no painel ao lado do deck (desktop amplo). */
 
 .sheet-group .sheet-handle { position: absolute; top: 0; left: 0; right: 0; z-index: 2; height: var(--size-header); }
-.sheet-group .sheet-grabber { background: rgba(255, 255, 255, 0.6); }
-.sheet-group .sheet-body { padding-top: var(--space-3); }
+.sheet-group .sheet-body { padding-top: var(--space-6); }
 
-.detail-cover {
-  position: relative; height: 200px;
-  margin: 0 calc(-1 * var(--space-2)) var(--space-4);
-  border-radius: var(--radius-2xl);
-  overflow: hidden;
-  color: var(--on-card);
-}
-.detail-cover .monogram { top: var(--space-6); font-size: 6rem; }
-.detail-cover .card-info { gap: var(--space-1); }
-.detail-desc { margin-bottom: var(--space-2); font: var(--text-body); }
+.detail-cover { --name: var(--text-name-m); display: grid; gap: var(--space-3); margin-bottom: var(--space-4); }
+.detail-cover.has-long-name, .detail-cover.has-very-long-name { --name: var(--text-name-s); }
+.detail-cover .disc-art { height: var(--size-detail-art); }
+.detail-desc { margin-bottom: var(--space-2); font: var(--text-body); overflow-wrap: break-word; }
+.detail-missing { margin-bottom: var(--space-2); font: var(--text-subhead); color: var(--color-label-2); }
+.detail-rule { margin-top: var(--space-3); }
 .detail-actions { display: flex; justify-content: center; align-items: center; gap: var(--space-6); }
-.detail-actions .action { box-shadow: var(--shadow-sm); }
+@media (max-width: 22em) {
+  .detail-actions { gap: var(--space-2); }
+  .detail-actions .action { min-width: 0; font-size: min(1em, 4.4vw); }
+}
+.detail-actions .action-disc { box-shadow: var(--shadow-sm), inset 0 0 0 1px var(--material-edge); }
 .detail-note {
   display: flex; align-items: center; justify-content: center; gap: var(--space-2);
   min-height: var(--size-button);

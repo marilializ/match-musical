@@ -11,7 +11,7 @@
  */
 import { spring, SPRING, VelocityTracker, rubberBand, clamp, haptic, reducedMotion } from '../../core/motion.js';
 import { DECISION_DIRECTION } from '../../core/domain.js';
-import { createCard, measure, paint, paintStamps, intent, THRESHOLD } from './card.js';
+import { createCard, refreshCard, measure, paint, paintStamps, intent, THRESHOLD } from './card.js';
 
 const VISIBLE = 3;                 // cards no DOM: topo + 2 atrás
 const REST = [                     // pose de repouso por profundidade
@@ -51,7 +51,7 @@ export function createDeck(root, hooks) {
     if (card !== stack[0]) return;
     // o próximo card sobe junto com o arrasto: mostra que há mais e que ele é o próximo
     const next = stack[1];
-    if (next && !next._depthAnim) {
+    if (next && !next._depthAnim && !reducedMotion()) {
       const progress = Math.max(wants.like, wants.nope, wants.super);
       next._s.sc = REST[1].sc + (1 - REST[1].sc) * progress;
       next._s.oy = REST[1].oy * (1 - progress);
@@ -110,12 +110,18 @@ export function createDeck(root, hooks) {
     root.querySelector('.skeleton-card')?.remove();
 
     const byId = new Map(stack.map((card) => [card._id, card]));
-    const next = groups.slice(0, VISIBLE).map((group) => byId.get(group.id) ?? createCard(group));
-    const previousDepth = new Map(stack.map((card, depth) => [card, depth]));
+    const next = groups.slice(0, VISIBLE).map((group) => {
+      const card = byId.get(group.id);
+      if (!card) return createCard(group);
+      refreshCard(card, group);
+      return card;
+    });
     for (const card of stack) if (!next.includes(card)) dismiss(card);
     stack = next;
 
     stack.forEach((card, depth) => {
+      // a profundidade anterior vem do próprio card: ao decidir, `stack` já perdeu o card que saiu
+      const moved = card.dataset.depth !== String(depth);
       card.dataset.depth = String(depth);
       card.style.zIndex = String(30 - depth * 10);
       setInteractive(card, depth === 0);
@@ -125,7 +131,7 @@ export function createDeck(root, hooks) {
         Object.assign(card._s, REST[depth]);
         if (depth === 0 && restore?.groupId === card._id) flyBack(card, restore.decision);
         else { paint(card); if (depth === 0) card.classList.add('is-entering'); }
-      } else if (previousDepth.get(card) !== depth) {
+      } else if (moved) {
         moveToDepth(card, depth);
       }
     });
@@ -293,7 +299,9 @@ export function createDeck(root, hooks) {
   };
   root.addEventListener('pointerup', release);
   root.addEventListener('pointercancel', release);
-  root.addEventListener('lostpointercapture', release); // o "soltar" se perdeu: o card não fica preso no meio
+  // o "soltar" se perdeu: o card não fica preso no meio. Só vale a captura do próprio card: no toque,
+  // o elemento tocado dentro dele também "perde" a captura quando o card a assume, e o gesto continua.
+  root.addEventListener('lostpointercapture', (event) => { if (event.target === gesture?.card) release(event); });
 
   root.addEventListener('keydown', (event) => {
     const card = event.target.closest?.('.card');

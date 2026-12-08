@@ -25,7 +25,7 @@ Abra http://127.0.0.1:8080. A porta muda com `SYNC_WEB_PORT`. O servidor escuta 
 |---|---|---|
 | **Descobrir** | A primeira tela: só o deck de grupos e os botões. **Ver mais** (ou tocar no card) mostra os detalhes — descrição, o que cada vaga pede e os integrantes. | `Swipe`, `tr_swipe_cria_match`, `vw_integrantes_grupo` |
 | **Vagas** | *Para você*: vagas com gênero em comum e nível compatível, com resumo. *Todas*: todas as vagas abertas. Busca e nível valem para as duas. | `vw_recomendacao_vagas`, `fn_compatibilidade_vaga` |
-| **Matches** | *Conexões*: cada match abre uma conversa entre os dois perfis; é possível ler e enviar mensagens, além de entrar no grupo. *Histórico*: mudanças de situação, filtráveis. | `Mensagem`, `sp_converter_match_em_participacao`, `Log_Match` |
+| **Matches** | Cada match abre uma conversa entre os dois perfis; é possível ler e enviar mensagens, além de entrar no grupo. | `Mensagem`, `sp_converter_match_em_participacao` |
 | **Perfil** | Seus números, trocar perfil e sincronizar grupos. | `fn_taxa_retribuicao_usuario`, `sp_sincronizar_situacao_grupos` |
 
 Quando um objeto não está instalado no banco, só a seção dele mostra "indisponível"; o resto funciona.
@@ -34,7 +34,7 @@ Quando um objeto não está instalado no banco, só a seção dele mostra "indis
 
 | Largura | Navegação | "Ver mais" no Descobrir | Outras sheets |
 |---|---|---|---|
-| até 767 px (celular) | tab bar flutuante embaixo | sheet de baixo (arraste a alça para fechar) | sobem de baixo |
+| até 767 px (celular) | tab bar presa embaixo | sheet de baixo (arraste a alça para fechar) | sobem de baixo |
 | 768 a 1199 px | barra estreita (ícone + rótulo) | card de detalhes sai de dentro do card principal, colado à direita | modal centralizado |
 | 1200 px ou mais | sidebar completa | idem | modal centralizado |
 

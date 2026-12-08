@@ -19,6 +19,7 @@ const ABOUT = { Banda: 'Sobre a banda', Orquestra: 'Sobre a orquestra', Coral: '
 export function createDetailPanel(container, panel, { onClose } = {}) {
   let openId = null;
   panel.inert = true;
+  panel.tabIndex = -1; // clicar no texto deixa o foco aqui (fora da ordem do Tab): as setas rolam o painel
   panel.setAttribute('aria-labelledby', 'detail-panel-title');
 
   /** item: o grupo (perfil de músico) ou o músico (perfil de grupo) do card do topo. */
@@ -35,14 +36,18 @@ export function createDetailPanel(container, panel, { onClose } = {}) {
     panel.scrollTop = 0;
     panel.inert = false;
     container.classList.add('is-expanded');
+    panel.focus({ preventScroll: true }); // quem abriu quer ler: as setas passam a rolar os detalhes
     if (!musician) fillMembers(panel, item.id, () => openId === item.id);
   }
 
   function close() {
     if (openId == null) return;
     openId = null;
+    const hadFocus = panel.contains(document.activeElement); // antes do inert, que derruba o foco
     panel.inert = true;
     container.classList.remove('is-expanded'); // o conteúdo fica até o fade terminar
+    // devolve o foco ao "Ver mais"; se a pessoa já está em outro lugar, não puxa de volta
+    if (hadFocus) container.querySelector('.card[data-depth="0"] [data-details]')?.focus({ preventScroll: true });
   }
 
   panel.addEventListener('click', (event) => {

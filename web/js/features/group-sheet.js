@@ -1,12 +1,11 @@
 /** Sheet de detalhes de um grupo. Abre do card, das vagas e dos matches. */
 import { state, groupById, isGroupProfile } from '../core/state.js';
 import { DECISIONS, DECISION_ORDER } from '../core/domain.js';
-import { esc } from '../core/format.js';
 import { openSheet } from '../ui/sheet.js';
 import { icon } from '../ui/icon.js';
 import { palette } from '../ui/avatar.js';
 import { actionButton } from '../ui/action-button.js';
-import { coverArt, typePill } from '../ui/group-art.js';
+import { coverArt, identity, nameSize, groupFacts } from '../ui/group-art.js';
 import { groupDetails, fillMembers } from './group-details.js';
 import { requestDecision } from './swipe.js';
 
@@ -25,13 +24,9 @@ export function openGroupSheet(groupId) {
   const group = groupById(groupId);
   if (!group) return null;
   const body = `
-    <div class="detail-cover" style="${palette(group.id)}">
-      ${coverArt(group)}
-      <div class="card-top">${typePill(group)}</div>
-      <div class="card-info">
-        <h2 class="card-name">${esc(group.name)}</h2>
-        <p class="card-meta">${icon('pin')}${esc(group.city || 'Local não informado')}</p>
-      </div>
+    <div class="detail-cover ${nameSize(group.name)}" style="${palette(group.id)}">
+      ${coverArt()}
+      ${identity(group.name, groupFacts(group))}
     </div>
     ${groupDetails(group)}`;
 

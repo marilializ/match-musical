@@ -27,10 +27,10 @@ const profileRow = (id, name, subtitle) => {
 
 export function openSwitchProfileSheet() {
   const musicians = state.data.musicians.map((musician) =>
-    profileRow(musician.id, displayName(musician), [musician.category, levelLabel(musician.level)].filter(Boolean).join(' · ')));
+    profileRow(musician.id, displayName(musician), [musician.category, levelLabel(musician.level)].filter(Boolean).join(', ')));
   const groups = groupProfiles().map((group) =>
     profileRow(group.id, group.name, [group.type, group.city, group.openVacancies ? plural(group.openVacancies, 'vaga', 'vagas') : '']
-      .filter(Boolean).join(' · ')));
+      .filter(Boolean).join(', ')));
 
   // Abas em vez de uma lista só: os grupos não ficam escondidos depois de todos os músicos.
   const lists = {

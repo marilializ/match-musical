@@ -1,42 +1,112 @@
-/* Sheet de um match: cabeçalho, entrar no grupo e histórico. */
+/*
+ * Sheet de um match: cabeçalho fixo; em cima o perfil e a entrada no grupo; as mensagens
+ * ocupam o que sobra e rolam sozinhas; o campo e "Enviar" ficam presos embaixo.
+ * No notebook, perfil e grupo vão para uma coluna ao lado da conversa.
+ */
+.sheet-match .sheet-panel { height: calc(100dvh - env(safe-area-inset-top) - var(--space-6)); }
+.sheet-match .sheet-head { justify-content: flex-start; }
+.sheet-headings { flex: 1; min-width: 0; }
+.match-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); font: var(--text-footnote); color: var(--color-label-2); }
+.sheet-match .sheet-body { display: flex; flex-direction: column; }
 
-.match-head { display: grid; justify-items: center; gap: var(--space-2); padding: 0 0 var(--space-6); text-align: center; }
-.match-head h2 { margin-top: var(--space-2); font: var(--text-title-2); letter-spacing: var(--tracking-tight); }
-.match-head p { font: var(--text-subhead); color: var(--color-label-2); }
+.match-layout { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.match-side { flex: none; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: var(--space-3); min-width: 0; }
+.match-profile { justify-self: start; }
+.match-chat { flex: 1 1 0; display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 
 .chat-messages {
+  flex: 1 1 0; min-height: var(--size-chat-min);
   display: grid; align-content: start; gap: var(--space-2);
-  min-height: 120px; max-height: 280px; overflow-y: auto;
+  overflow-y: auto; overscroll-behavior: contain;
   padding: var(--space-3);
   border-radius: var(--radius-lg);
   background: var(--color-surface-in-sheet);
-  overscroll-behavior: contain;
 }
+.chat-messages:focus-visible { outline-offset: -3px; }
 .chat-empty { align-self: center; padding: var(--space-5); text-align: center; font: var(--text-subhead); color: var(--color-label-2); }
 .chat-line { display: flex; justify-content: flex-start; }
 .chat-line.is-mine { justify-content: flex-end; }
 .chat-bubble { max-width: 85%; padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); background: var(--color-fill); }
-.chat-line.is-mine .chat-bubble { background: var(--color-accent); color: #fff; }
+.chat-line.is-mine .chat-bubble { background: var(--color-accent); color: var(--color-on-solid); }
 .chat-bubble p { font: var(--text-body); white-space: pre-wrap; overflow-wrap: anywhere; }
-.chat-bubble time { display: block; margin-top: var(--space-1); text-align: right; font: var(--text-caption); opacity: 0.72; }
-.chat-form { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; margin: var(--space-3) 0 var(--space-6); }
+.chat-bubble time { display: block; margin-top: var(--space-1); text-align: right; font: var(--text-caption); opacity: 0.85; }
+.chat-form { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-2); align-items: end; }
 .chat-form textarea.field { min-height: var(--size-button); max-height: 160px; }
 .chat-form .field-error { grid-column: 1 / -1; }
 .chat-form .btn { padding-inline: var(--space-4); }
 
-.convert { display: grid; gap: var(--space-3); }
-.convert-done { display: grid; justify-items: center; gap: var(--space-3); padding: var(--space-4) 0; text-align: center; }
+/* Entrar no grupo: uma área própria, com botão que não se confunde com "Enviar" */
+.convert { min-width: 0; padding: var(--space-3); border: 1px solid var(--color-control-border); border-radius: var(--radius-lg); overflow-wrap: break-word; }
+.convert-row { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.convert-row .field { flex: 1 1 10rem; min-width: 0; width: auto; }
+.convert-row .btn { flex: 1 0 auto; max-width: 100%; height: auto; min-height: var(--size-button); padding: var(--space-2) var(--space-4); white-space: normal; text-align: center; box-shadow: inset 0 0 0 1px var(--color-field-border); }
+.match-profile { max-width: 100%; height: auto; min-height: var(--size-field); padding-block: var(--space-2); white-space: normal; text-align: center; }
+.convert-done { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: var(--space-3); padding: var(--space-2) 0; text-align: center; }
 .convert-done p { font: var(--text-headline); }
 .check-badge {
-  width: var(--size-avatar-md); height: var(--size-avatar-md);
+  width: var(--size-hit); height: var(--size-hit);
   display: grid; place-items: center;
   border-radius: var(--radius-pill);
-  background: var(--color-like); color: #fff;
+  background: var(--color-like-solid); color: var(--color-on-solid);
 }
-.check-badge .icon { width: 36px; height: 36px; stroke-width: 3; }
+.check-badge .icon { width: 24px; height: 24px; stroke-width: 3; }
 /* Confirmação de uma ação importante: o selo surge e o check se desenha */
 .check-badge.is-new { animation: pop var(--spring-bouncy-duration) var(--spring-bouncy); }
 .check-badge.is-new .icon path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: draw 350ms var(--ease-out) 150ms forwards; }
+
+@media (min-width: 768px) {
+  .sheet-match .sheet-panel { height: min(85dvh, 800px); }
+}
+@media (min-width: 75em) {
+  .sheet-match .sheet-panel { width: min(var(--size-sheet-wide), calc(100vw - var(--space-16))); }
+  .match-layout { display: grid; grid-template-columns: var(--size-filters) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: var(--space-5); }
+  .match-side { overflow-y: auto; }
+  .match-chat { min-height: 0; }
+}
+
+/* No celular, campo e botão dividem a linha quando cabem: sobra altura para as mensagens */
+@media (max-width: 767.98px), (max-height: 36em) and (orientation: landscape) {
+  .convert { padding: var(--space-2) var(--space-3) var(--space-3); }
+  .convert-row .field { flex-basis: 7rem; }
+  .convert-row .btn { padding-inline: var(--space-3); font: var(--text-subhead); font-weight: var(--weight-semibold); }
+}
+
+/* Tela estreita: o nome do outro lado não pode ocupar a conversa */
+@media (max-width: 374.98px) {
+  .sheet-match .sheet-title { font: var(--text-headline); }
+}
+/* Celular baixo em pé: menos respiro, para a conversa e "Enviar" caberem sem rolar */
+@media (max-height: 36em) and (orientation: portrait) {
+  .sheet-match .sheet-head { padding-top: var(--space-2); padding-bottom: var(--space-1); }
+  .sheet-match .sheet-body, .sheet-match .sheet-body:last-child { padding-bottom: var(--space-3); }
+  .match-layout, .match-side { gap: var(--space-2); }
+  .convert { padding: var(--space-2); }
+}
+/* Estreito e baixo ao mesmo tempo: o avatar (enfeite) cede a largura para o nome */
+@media (max-width: 374.98px) and (max-height: 36em), (max-width: 18em) {
+  .sheet-match .sheet-head > .avatar { display: none; }
+}
+/* Celular deitado: duas colunas; a conversa usa a altura toda */
+@media (max-height: 36em) and (min-width: 640px) and (orientation: landscape) {
+  .sheet-match .sheet-panel { width: min(var(--size-sheet-wide), calc(100vw - var(--space-8))); height: calc(100dvh - var(--space-4)); max-height: none; }
+  .sheet-match .sheet-head { min-height: var(--size-header); padding-top: var(--space-3); padding-bottom: var(--space-1); }
+  .sheet-match .sheet-body, .sheet-match .sheet-body:last-child { padding-bottom: var(--space-3); }
+  .match-layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: minmax(0, 1fr); gap: var(--space-4); }
+  .match-side { overflow-y: auto; overscroll-behavior: contain; gap: var(--space-2); }
+  .match-chat { min-height: 0; }
+  .convert { padding: var(--space-2); }
+}
+
+/* Texto muito ampliado numa tela baixa: o nome sozinho tomaria a tela. A sheet inteira rola
+   e as mensagens ficam numa caixa de altura própria. */
+@media (max-height: 24em) {
+  .sheet-match .sheet-panel { overflow-y: auto; overscroll-behavior: contain; }
+  .sheet-match .sheet-handle, .sheet-match .sheet-head { flex: none; }
+  .sheet-match .sheet-body { flex: none; overflow: visible; }
+  .match-layout, .match-chat { flex: none; }
+  .match-side { overflow: visible; }
+  .chat-messages { flex: none; height: 55dvh; }
+}
 
 @media (prefers-reduced-motion: reduce) {
   .check-badge.is-new { animation: none; }

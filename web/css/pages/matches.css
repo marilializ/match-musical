@@ -1,0 +1,15 @@
+/* Matches: um cartão por conexão; em telas largas, lado a lado. */
+
+.view-matches .group {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--size-match-card)), 1fr)); gap: var(--space-2);
+  background: transparent; border-radius: 0; overflow: visible;
+}
+.view-matches .group > li,
+.view-matches .group > .skeleton-row { min-width: 0; background: var(--color-surface); border-radius: var(--radius-lg); overflow: hidden; }
+.view-matches .group > li + li .row::before { content: none; }
+.view-matches .row { height: 100%; }
+.view-matches button.row:focus-visible { outline-offset: -3px; border-radius: var(--radius-lg); }
+
+@media (min-width: 1200px) {
+  .view-matches .view-scroll { padding-inline: max(var(--space-8), calc((100% - var(--size-columns)) / 2)); }
+}

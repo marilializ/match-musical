@@ -6,7 +6,8 @@
   height: var(--size-button); padding: 0 var(--space-6);
   border-radius: var(--radius-pill);
   font: var(--text-headline);
-  transition: transform var(--dur-instant) var(--ease-out), opacity var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease);
+  transition: transform var(--dur-instant) var(--ease-out), opacity var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease),
+    background-color var(--dur-fast) var(--ease);
 }
 .btn:active { transform: scale(var(--press-scale)); }
 .btn-block { width: 100%; }
@@ -14,12 +15,14 @@
 .btn .icon { width: 20px; height: 20px; }
 /* Ação secundária ao lado de um título de seção: altura de campo, texto menor. */
 .btn-compact { height: var(--size-field); padding: 0 var(--space-4); font: var(--text-subhead); font-weight: var(--weight-semibold); }
-.btn-primary { background: var(--color-accent); color: #fff; }
+.btn-primary { background: var(--gradient-brand); color: var(--color-on-brand); }
 .btn-secondary { background: var(--color-fill); color: var(--color-label); }
 .btn-plain { background: transparent; color: var(--color-accent-text); }
-.btn-light { background: #fff; color: var(--color-accent); }
-.btn-ghost-light { background: rgba(255, 255, 255, 0.18); color: #fff; }
+/* sobre o gradiente da marca ("Deu match!") */
+.btn-light { background: var(--color-on-solid); color: var(--color-on-brand); }
+.btn-ghost-light { background: transparent; color: var(--color-on-brand); box-shadow: inset 0 0 0 2px var(--color-on-brand); }
 .btn[disabled] { opacity: 0.5; pointer-events: none; }
+.btn.is-loading[disabled] { opacity: 1; } /* enviando não é o mesmo que indisponível */
 .btn.is-loading > span:not(.spinner) { opacity: 0; }
 .btn.is-loading .spinner { position: absolute; }
 
@@ -37,30 +40,34 @@
   width: 8px; height: 8px; border-radius: var(--radius-pill);
   background: var(--color-accent); box-shadow: 0 0 0 2px var(--color-bg);
 }
-@media (min-width: 768px) {
-  /* No regular o rótulo aparece: ícone + texto lê mais rápido que só ícone */
-  .icon-btn.has-label { padding: 0 var(--space-4); background: var(--color-fill); font: var(--text-subhead); font-weight: var(--weight-semibold); }
-  .icon-btn.has-label .icon-dot { position: static; box-shadow: none; }
-}
+/* Com rótulo: ícone + texto lê mais rápido que só ícone */
+.icon-btn.has-label { padding: 0 var(--space-4); background: var(--color-fill); font: var(--text-subhead); font-weight: var(--weight-semibold); }
+.icon-btn.has-label .icon-dot { position: static; box-shadow: none; }
 
+/* Decisão: o disco do botão com o nome escrito embaixo (ou ao lado, com espaço). */
 .action {
   --ink: 0; /* 0 = sem tinta, 1 = botão todo pintado */
-  position: relative; isolation: isolate; overflow: hidden;
+  min-width: var(--size-action-slot); flex: none;
+  display: flex; flex-direction: column; align-items: center; gap: var(--space-1);
+  border-radius: var(--radius-lg);
+  font: var(--text-footnote); font-weight: var(--weight-semibold);
+  color: var(--color-label);
+  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease);
+}
+.action-disc {
+  position: relative; isolation: isolate; overflow: hidden; flex: none;
   width: var(--size-action); height: var(--size-action);
-  display: grid; place-items: center; flex: none;
+  display: grid; place-items: center;
   border-radius: var(--radius-pill);
   background: var(--color-surface-raised);
-  box-shadow: var(--shadow-md);
-  transition:
-    transform var(--dur-base) var(--ease-out),
-    box-shadow var(--dur-base) var(--ease-out),
-    color var(--dur-base) var(--ease),
-    opacity var(--dur-base) var(--ease);
+  color: var(--action-color);
+  box-shadow: var(--shadow-md), inset 0 0 0 1px var(--material-edge);
+  transition: transform var(--dur-base) var(--ease-out), box-shadow var(--dur-base) var(--ease-out), color var(--dur-base) var(--ease);
 }
 /* A tinta: um círculo da cor do botão que nasce no ponto onde o mouse entrou
    (--ink-x/--ink-y, escritos por js/ui/ink.js) e cresce até cobrir tudo.
    Com o dobro do diâmetro do botão, cobre o botão inteiro de qualquer ponto de partida. */
-.action::before {
+.action-disc::before {
   content: ""; position: absolute; z-index: -1;
   left: var(--ink-x, 50%); top: var(--ink-y, 50%);
   width: 200%; aspect-ratio: 1;
@@ -73,20 +80,24 @@
 /* O ícone é sempre metade do círculo */
 .action .icon { position: relative; width: 50%; height: 50%; stroke-width: 3; }
 .action:active, .action.is-pressed { transform: scale(var(--press-scale-strong)); transition-duration: var(--dur-instant); }
-.action-nope { color: var(--color-nope); --ink-color: var(--color-nope); }
-.action-like { color: var(--color-like); --ink-color: var(--color-like-solid); }
-.action-super { color: var(--color-super); --ink-color: var(--color-super); }
+.action-nope { --action-color: var(--color-nope); --ink-color: var(--color-nope-solid); }
+.action-like { --action-color: var(--color-like); --ink-color: var(--color-like-solid); }
+.action-super { --action-color: var(--color-super); --ink-color: var(--color-super-solid); }
 /* "Ponto sem volta": o arrasto passou do limite e a tinta enche o botão a partir do centro */
-.action.is-armed { --ink: 1; --ink-x: 50%; --ink-y: 50%; color: #fff; }
+.action.is-armed { --ink: 1; }
+.action.is-armed .action-disc { color: var(--color-on-solid); }
 .action[aria-disabled="true"] { opacity: 0.4; pointer-events: none; }
 
 @media (hover: hover) {
   .btn-primary:hover, .btn-light:hover { filter: brightness(1.06); }
   .btn-secondary:hover, .icon-btn:hover { background: var(--color-fill-strong); }
+  .btn-plain:hover { background: var(--color-fill); }
+  .btn-ghost-light:hover { background: var(--celebration-groove); }
   /* Hover = prévia da escolha: a tinta entra por onde o mouse chegou, o ícone fica branco
      e faz, discretamente, o gesto do que significa. Sem brilho; sombra neutra. */
-  .action:hover { --ink: 1; color: #fff; }
-  .action:not(:active):not(.is-pressed):hover { transform: translateY(-1px); box-shadow: var(--shadow-raised); }
+  .action:hover { --ink: 1; }
+  .action:hover .action-disc { color: var(--color-on-solid); }
+  .action:not(:active):not(.is-pressed):hover .action-disc { transform: translateY(-1px); box-shadow: var(--shadow-raised); }
 
   .action-like:hover .icon { animation: icon-heartbeat 1.6s var(--ease-out) 120ms infinite; } /* batida leve, com pausa */
   .action-super:hover .icon { animation: icon-star 520ms var(--ease-out) 60ms both; }       /* pulinho para cima: super like é "para cima" */
@@ -129,13 +140,12 @@
 }
 .close-btn:active span { transform: scale(var(--press-scale-strong)); }
 .close-btn .icon { width: 16px; height: 16px; stroke-width: 3; }
-.close-btn.is-floating { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2; color: #fff; }
-.close-btn.is-floating span { background: var(--material-on-card); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+.close-btn.is-floating { position: absolute; top: var(--space-3); right: var(--space-3); z-index: 2; color: var(--color-label); }
 @media (hover: hover) { .close-btn:hover span { background: var(--color-fill-strong); } }
 
 @media (prefers-reduced-motion: reduce) {
   /* sem movimento: a cor aparece com um fade curto, sem tinta se espalhando nem gesto do ícone */
-  .action::before { transform: translate(-50%, -50%) scale(1); opacity: var(--ink); transition: opacity var(--dur-base) var(--ease); }
-  .action:not(:active):not(.is-pressed):hover { transform: none; }
+  .action-disc::before { transform: translate(-50%, -50%) scale(1); opacity: var(--ink); transition: opacity var(--dur-base) var(--ease); }
+  .action:active, .action.is-pressed, .action:not(:active):not(.is-pressed):hover .action-disc { transform: none; }
   .action:hover .icon { animation: none; }
 }

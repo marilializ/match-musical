@@ -7,5 +7,5 @@ import { esc } from '../core/format.js';
  */
 export const chips = ({ label, options, selected, attr }) => `
   <div class="chips" role="radiogroup" aria-label="${esc(label)}">
-    ${options.map(([value, text]) => `<button type="button" class="chip" role="radio" aria-checked="${value === selected}" ${attr}="${esc(value)}">${esc(text)}</button>`).join('')}
+    ${options.map(([value, text]) => `<button type="button" class="chip" role="radio" aria-checked="${value === selected}" tabindex="${value === selected ? 0 : -1}" ${attr}="${esc(value)}">${esc(text)}</button>`).join('')}
   </div>`;

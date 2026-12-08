@@ -18,22 +18,24 @@ const closeButton = (floating) =>
 /**
  * @param {object} options
  *   title          título visível (vira o nome acessível do diálogo)
- *   label          nome acessível quando não há título visível
+ *   label          nome acessível do diálogo, quando o título não basta ou não existe
+ *   lead, sub      HTML antes do título (avatar) e abaixo dele (linha de apoio)
  *   body, foot     HTML do conteúdo e do rodapé fixo
  *   className      classe extra no <dialog>
  *   floatingClose  botão de fechar sobre a capa (sheets com imagem no topo)
  *   onClose        chamado depois que a sheet sai da tela
  * @returns {{el: HTMLDialogElement, body: HTMLElement, isOpen: boolean, close(): void}}
  */
-export function openSheet({ title = '', label = '', body = '', foot = '', className = '', floatingClose = false, onClose } = {}) {
+export function openSheet({ title = '', label = '', lead = '', sub = '', body = '', foot = '', className = '', floatingClose = false, onClose } = {}) {
   const dialog = document.createElement('dialog');
   const titleId = `sheet-title-${++sequence}`;
   dialog.className = ['sheet', className].filter(Boolean).join(' ');
-  if (title) dialog.setAttribute('aria-labelledby', titleId);
-  else if (label) dialog.setAttribute('aria-label', label);
+  if (label) dialog.setAttribute('aria-label', label);
+  else if (title) dialog.setAttribute('aria-labelledby', titleId);
 
+  const heading = `<h2 class="sheet-title" id="${titleId}">${esc(title)}</h2>`;
   const head = title
-    ? `<div class="sheet-head"><h2 class="sheet-title" id="${titleId}">${esc(title)}</h2>${closeButton(false)}</div>`
+    ? `<div class="sheet-head">${lead}${sub ? `<div class="sheet-headings">${heading}${sub}</div>` : heading}${closeButton(false)}</div>`
     : floatingClose ? closeButton(true) : `<div class="sheet-head is-bare">${closeButton(false)}</div>`;
   dialog.innerHTML = `
     <div class="sheet-panel">
@@ -44,6 +46,8 @@ export function openSheet({ title = '', label = '', body = '', foot = '', classN
   document.body.append(dialog);
   dialog.showModal();
   const panel = dialog.querySelector('.sheet-panel');
+  // com o texto muito ampliado o painel inteiro rola, e o navegador poria o foco nele
+  if (document.activeElement === panel) dialog.querySelector('[data-sheet-close]')?.focus({ preventScroll: true });
   requestAnimationFrame(() => requestAnimationFrame(() => dialog.classList.add('is-open')));
 
   let closed = false;

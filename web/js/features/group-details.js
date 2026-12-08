@@ -15,11 +15,11 @@ export function groupDetails(group, { tags: showTags = true } = {}) {
   const tags = showTags ? splitList(group.genres) : [];
   return `
     ${tags.length ? `<div class="tag-row">${tags.map((tag) => pill(tag)).join('')}</div>` : ''}
-    ${group.description ? `<p class="detail-desc">${esc(group.description)}</p>` : '<p class="footnote">Este grupo ainda não escreveu uma descrição.</p>'}
+    ${group.description ? `<p class="detail-desc">${esc(group.description)}</p>` : '<p class="detail-missing">Este grupo ainda não escreveu uma descrição.</p>'}
     <h3 class="section-title">${vacancies.length ? plural(vacancies.length, 'vaga aberta', 'vagas abertas') : 'Vagas'}</h3>
     ${vacancies.length
-      ? list(vacancies.map((v) => vacancyRow(v, { inGroup: true })), { compact: true })
-      : '<p class="footnote">Nenhuma vaga aberta agora.</p>'}
+      ? list(vacancies.map((v) => vacancyRow(v, { inGroup: true })))
+      : '<p class="state-note">Nenhuma vaga aberta agora.</p>'}
     <h3 class="section-title">Integrantes</h3>
     <div data-members>${skeletonList(2)}</div>`;
 }
@@ -32,17 +32,17 @@ export async function fillMembers(root, groupId, isCurrent = () => true) {
   const box = root.querySelector('[data-members]');
   if (!box) return;
   if (!available('vw_integrantes_grupo')) {
-    box.innerHTML = '<p class="footnote">Integrantes indisponíveis agora.</p>';
+    box.innerHTML = '<p class="state-note">Integrantes indisponíveis agora.</p>';
     return;
   }
   try {
     const members = await repo.members(groupId);
     if (!isCurrent()) return;
-    box.innerHTML = members.length ? list(members.map(memberRow)) : '<p class="footnote">Nenhum integrante ativo ainda.</p>';
+    box.innerHTML = members.length ? list(members.map(memberRow)) : '<p class="state-note">Nenhum integrante ativo ainda.</p>';
   } catch (error) {
     if (!isCurrent()) return;
     // 404/501: o servidor ou o banco ainda não têm esse recurso (ex.: servidor antigo rodando)
     const message = [404, 501].includes(error.status) ? 'Integrantes indisponíveis agora.' : errorMessage(error);
-    box.innerHTML = `<p class="footnote">${esc(message)}</p>`;
+    box.innerHTML = `<p class="state-note${[404, 501].includes(error.status) ? '' : ' is-error'}">${esc(message)}</p>`;
   }
 }

@@ -1,8 +1,7 @@
 /** Linhas de lista do domínio, reaproveitadas em Vagas, Matches, Perfil e nas sheets. */
-import { COMPATIBLE, BELOW_LEVEL, levelLabel, statusLabel } from '../core/domain.js';
-import { esc } from '../core/format.js';
-import { avatar } from '../ui/avatar.js';
-import { row, rowIcon } from '../ui/list.js';
+import { COMPATIBLE, BELOW_LEVEL, levelLabel } from '../core/domain.js';
+import { avatar, palette } from '../ui/avatar.js';
+import { row } from '../ui/list.js';
 import { pill, statusPill } from '../ui/pill.js';
 
 /** Selo de compatibilidade de nível (fn_compatibilidade_vaga). */
@@ -20,20 +19,24 @@ export function compatibilityPill(compatibility) {
 export function vacancyRow(vacancy, { recommended = false, inGroup = false } = {}) {
   const level = levelLabel(vacancy.level) || 'Qualquer nível';
   if (inGroup) {
+    // faixa como no card; o que a vaga pede aparece inteiro
     return row({
-      leading: rowIcon('briefcase', 'var(--color-label-2)'),
+      className: 'row-plain',
       title: vacancy.title || 'Vaga',
-      subtitle: level,
-      subtitle2: vacancy.description || '', // o que a vaga pede, em até 2 linhas
-      trailing: compatibilityPill(vacancy.compatibility),
+      aside: level,
+      subtitle: vacancy.description || '',
+      foot: compatibilityPill(vacancy.compatibility),
     });
   }
   return row({
-    leading: avatar(vacancy.groupId, vacancy.group),
+    className: 'row-vacancy',
+    leading: `<span class="mini-cover" style="${palette(vacancy.groupId)}" aria-hidden="true"></span>`,
     title: vacancy.title || 'Vaga',
-    subtitle: [vacancy.group, vacancy.city].filter(Boolean).join(' · '),
-    subtitle2: [level, recommended && vacancy.genres ? `${vacancy.genres} em comum` : ''].filter(Boolean).join(' · '),
-    trailing: compatibilityPill(vacancy.compatibility),
+    aside: level,
+    subtitle: [vacancy.group, vacancy.city].filter(Boolean).join(', '),
+    subtitle2: recommended && vacancy.genres ? `${vacancy.genres} em comum` : '',
+    // em "Para você" todas combinam: o selo "Combina" só se repetiria
+    foot: recommended && vacancy.compatibility === COMPATIBLE ? '' : compatibilityPill(vacancy.compatibility),
     chevron: true,
     attrs: `data-open-group="${vacancy.groupId}"`,
   });
@@ -45,8 +48,7 @@ export function matchRow(match, { isNew = false } = {}) {
   return row({
     leading: avatar(match.otherId, match.name),
     title: match.name,
-    subtitle: [match.otherIsGroup ? 'Grupo' : 'Músico', match.created ? `desde ${match.created}` : ''].filter(Boolean).join(' · '),
-    subtitle2: 'Abrir conversa',
+    subtitle: [match.otherIsGroup ? 'Grupo' : 'Músico', match.created ? `desde ${match.created}` : ''].filter(Boolean).join(', '),
     trailing: badge,
     chevron: true,
     attrs: `data-open-match="${match.id}"`,
@@ -57,20 +59,5 @@ export function matchRow(match, { isNew = false } = {}) {
 export const memberRow = (member) => row({
   leading: avatar(member.id ?? member.name, member.name),
   title: member.name,
-  subtitle: [member.role || 'Função não informada', member.since ? `desde ${member.since}` : ''].filter(Boolean).join(' · '),
+  subtitle: [member.role || 'Função não informada', member.since ? `desde ${member.since}` : ''].filter(Boolean).join(', '),
 });
-
-const transition = (entry) =>
-  `${esc(statusLabel(entry.from))} <span aria-hidden="true">→</span><span class="sr-only">para</span> ${esc(statusLabel(entry.to))}`;
-
-/**
- * Mudança de situação (Log_Match).
- *   com `match` → lista geral: avatar e nome do match
- *   sem         → dentro da sheet do próprio match: só a mudança e a hora
- */
-export function logRow(entry, match = null) {
-  if (match) {
-    return row({ leading: avatar(match.otherId, match.name), title: match.name, subtitleHtml: `${transition(entry)} · ${esc(entry.when)}` });
-  }
-  return `<div class="row">${rowIcon('refresh', 'var(--color-super)')}<span class="row-main"><span class="row-title">${transition(entry)}</span><span class="row-sub">${esc(entry.when)}</span></span></div>`;
-}

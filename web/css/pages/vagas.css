@@ -1,4 +1,6 @@
-/* Vagas: resumo das recomendações no topo da lista. */
+/* Vagas: filtros e resumo numa coluna, lista na outra (no celular, uma depois da outra). */
+
+.vagas-layout, .vagas-side, .vagas-main { min-width: 0; }
 
 .summary { display: grid; gap: var(--space-1); margin-bottom: var(--space-4); }
 .summary-main { font: var(--text-title-3); }
@@ -6,9 +8,55 @@
 .summary-sub { font: var(--text-subhead); color: var(--color-label-2); }
 .summary-skeleton { height: 48px; margin-bottom: var(--space-4); border-radius: var(--radius-md); background: var(--color-fill); animation: pulse 1.6s ease-in-out infinite; }
 
-@media (prefers-reduced-motion: reduce) { .summary-skeleton { animation: none; } }
+/* Nível: uma linha só. O que não cabe rola de lado, e a borda esmaecida avisa que há mais;
+   o respiro no fim deixa o último chip sair de baixo dela. */
+.level-filter .chips {
+  flex-wrap: nowrap;
+  overflow-x: auto; overscroll-behavior-x: contain;
+  margin-inline: calc(-1 * var(--space-1)); /* espaço para o contorno de foco não ser cortado */
+  padding: var(--space-2) var(--size-fade) var(--space-3) var(--space-1);
+  scroll-padding-inline: var(--space-1) var(--size-fade);
+  scrollbar-width: none;
+  -webkit-mask: linear-gradient(to right, #000 calc(100% - var(--size-fade)), transparent) top / 100% calc(100% - var(--space-3)) no-repeat,
+                linear-gradient(#000 0 0) bottom / 100% var(--space-3) no-repeat;
+          mask: linear-gradient(to right, #000 calc(100% - var(--size-fade)), transparent) top / 100% calc(100% - var(--space-3)) no-repeat,
+                linear-gradient(#000 0 0) bottom / 100% var(--space-3) no-repeat;
+}
+.level-filter .chip { padding-inline: var(--space-3); }
+/* com mouse, a barra fica à vista para quem não rola de lado com a roda */
+@media (hover: hover) and (pointer: fine) {
+  .level-filter .chips { scrollbar-width: thin; scrollbar-color: var(--color-control-border) transparent; }
+}
+
+/* Cada vaga é um cartão */
+.view-vagas .group { display: grid; gap: var(--space-2); background: transparent; border-radius: 0; overflow: visible; }
+.view-vagas .group > li,
+.view-vagas .group > .skeleton-row { min-width: 0; background: var(--color-surface); border-radius: var(--radius-lg); overflow: hidden; }
+.view-vagas .group > li + li .row::before { content: none; }
+.view-vagas button.row:focus-visible { outline-offset: -3px; border-radius: var(--radius-lg); }
+.view-vagas .group + .footnote { margin-top: var(--space-3); }
+.row-own .row-sub { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 
 /* Perfil de grupo: título "N vagas abertas" com o botão de abrir vaga ao lado */
-.own-vacancies-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.own-vacancies-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-3); }
 .own-vacancies-head .section-title { margin: 0; }
-.own-vacancies-head + .group { margin-top: var(--space-3); }
+
+/* Duas colunas. Em "em" para que o texto ampliado volte a uma coluna sozinho. */
+@media (min-width: 75em) {
+  .view-vagas .view-scroll { padding-inline: max(var(--space-8), calc((100% - var(--size-columns)) / 2)); }
+  .view-vagas .nav-bar { display: none; } /* o título continua à vista na coluna da esquerda */
+  .vagas-layout { display: grid; grid-template-columns: var(--size-filters) minmax(0, 1fr); gap: var(--space-8); align-items: start; }
+  .vagas-main { padding-top: var(--space-2); }
+  /* a coluna dos filtros é estreita: os níveis quebram de linha e os seis ficam à vista */
+  .level-filter .chips {
+    flex-wrap: wrap; overflow: visible;
+    padding-right: var(--space-1);
+    -webkit-mask: none; mask: none;
+  }
+}
+/* a coluna dos filtros acompanha a rolagem quando cabe inteira na altura */
+@media (min-width: 75em) and (min-height: 35em) {
+  .vagas-side { position: sticky; top: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) { .summary-skeleton { animation: none; } }

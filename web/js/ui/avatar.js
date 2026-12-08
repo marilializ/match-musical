@@ -24,7 +24,7 @@ export function palette(seed) {
 /**
  * @param {number|null} seed  id usado para a cor (null = cores da marca, para "você")
  * @param {string} name       nome de onde saem as iniciais
- * @param {'sm'|'md'|'lg'} size
+ * @param {'sm'|'md'} size
  */
 export function avatar(seed, name, { size = 'sm', className = '' } = {}) {
   const classes = ['avatar', size !== 'sm' ? `avatar-${size}` : '', seed == null ? 'avatar-me' : '', className].filter(Boolean).join(' ');

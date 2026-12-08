@@ -20,7 +20,7 @@ function candidateRow(candidate) {
   return row({
     leading: avatar(candidate.id, name),
     title: name,
-    subtitle: [levelLabel(candidate.level), candidate.genres ? `${candidate.genres} em comum` : ''].filter(Boolean).join(' · '),
+    subtitle: [levelLabel(candidate.level), candidate.genres ? `${candidate.genres} em comum` : ''].filter(Boolean).join(', '),
     trailing: decided ? pill('Avaliado') : '',
     chevron: true,
     attrs: `data-open-musician="${candidate.id}"`,
@@ -35,7 +35,7 @@ export function openOwnVacancySheet(vacancyId) {
     ${vacancy.description ? `<p class="detail-desc">${esc(vacancy.description)}</p>` : ''}
     <h3 class="section-title">Quem combina</h3>
     <div data-candidates>${skeletonList(3)}</div>
-    <p class="footnote">Gênero em comum com o grupo e nível para a vaga.</p>`;
+    <p class="footnote detail-rule">Gênero em comum com o grupo e nível para a vaga.</p>`;
   let rows = null;
   const box = () => sheet.el.querySelector('[data-candidates]');
   // Decidir na sheet do músico (aberta por cima) marca "Avaliado" aqui na hora.
@@ -51,17 +51,17 @@ export function openOwnVacancySheet(vacancyId) {
 
 async function fillCandidates(sheet, vacancy, keep) {
   const box = sheet.el.querySelector('[data-candidates]');
-  if (!available('vw_recomendacao_vagas')) { box.innerHTML = '<p class="footnote">Recomendações indisponíveis agora.</p>'; return; }
+  if (!available('vw_recomendacao_vagas')) { box.innerHTML = '<p class="state-note">Recomendações indisponíveis agora.</p>'; return; }
   try {
     const rows = await repo.candidates(vacancy.id);
     if (!sheet.isOpen) return;
     keep(rows);
     box.innerHTML = rows.length
       ? list(rows.map(candidateRow))
-      : '<p class="footnote">Ninguém combina ainda. Descubra músicos no deck.</p>';
+      : '<p class="state-note">Ninguém combina ainda. Descubra músicos no deck.</p>';
   } catch (error) {
     if (!sheet.isOpen) return;
     const message = [404, 501].includes(error.status) ? 'Recomendações indisponíveis agora.' : errorMessage(error);
-    box.innerHTML = `<p class="footnote">${esc(message)}</p>`;
+    box.innerHTML = `<p class="state-note${[404, 501].includes(error.status) ? '' : ' is-error'}">${esc(message)}</p>`;
   }
 }

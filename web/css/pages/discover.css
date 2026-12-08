@@ -7,25 +7,35 @@
 .view-discover {
   overflow: hidden; /* o card sai de cena pela borda da tela */
   padding-top: env(safe-area-inset-top);
-  padding-bottom: calc(var(--size-tabbar) + var(--space-2) + env(safe-area-inset-bottom));
+  padding-bottom: calc(var(--size-tabbar) + env(safe-area-inset-bottom));
 }
 .discover-header {
   flex: none;
-  height: var(--size-header);
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 0 var(--space-2) 0 var(--space-4);
+  min-height: var(--size-header); /* cresce com o texto ampliado, sem invadir o card */
+  display: flex; flex-wrap: wrap; align-items: center; align-content: center; justify-content: space-between;
+  gap: var(--space-1) var(--space-2);
+  padding: var(--space-1) var(--space-2) var(--space-1) var(--space-4);
 }
+.discover-header { container-type: inline-size; }
+.discover-header .icon-btn { margin-left: auto; }
+/* texto muito ampliado numa tela estreita: "Filtros" fica só com o ícone (o nome acessível continua)
+   para não ocupar mais uma linha do card */
+@container (max-width: 12rem) { .discover-header .icon-btn.has-label > span:not(.icon-dot) { display: none; } }
+/* marca e aviso de demonstração; numa tela estreita o aviso passa para baixo da marca */
+.discover-brand { flex: 1 1 0; min-width: min-content; display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--space-3); }
+.demo-note { display: flex; align-items: center; gap: var(--space-2); font: var(--text-footnote); color: var(--color-label-2); }
 
 .discover-stage { flex: 1; min-height: 0; display: flex; }
 .discover-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .deck-area { position: relative; flex: 1; min-height: 0; padding: var(--space-1) var(--space-4) var(--space-3); }
-.deck { position: relative; height: 100%; }
+/* o card se desenha pelo espaço que o deck tem (components/card.css) */
+.deck { position: relative; height: 100%; container: deck / size; }
 .deck-empty {
   position: absolute; inset: 0;
   display: grid; place-content: center;
   animation: fade-in var(--dur-moderate) var(--ease-out);
 }
-.actions { flex: none; display: flex; justify-content: center; align-items: center; gap: var(--space-6); padding: var(--space-1) 0 var(--space-4); }
+.actions { flex: none; display: flex; justify-content: center; align-items: flex-start; gap: var(--space-3); padding: 0 0 var(--space-2); }
 
 .detail-panel { display: none; }
 
@@ -33,7 +43,7 @@
   .view-discover { padding: 0; }
   .discover-header { justify-content: flex-end; padding: var(--space-4) var(--space-8) 0; }
   .discover-stage {
-    container-type: inline-size; /* card e painel se medem pelo palco (unidades cqw) */
+    container: stage / size; /* card e painel se medem pelo palco (unidades cqw) */
     align-items: center; justify-content: center;
     padding: 0 var(--space-6) var(--space-6);
   }
@@ -41,12 +51,13 @@
     /* o par aberto (card + painel) sempre cabe no palco */
     --deck-w: min(var(--size-deck), 56cqw);
     /* parte visível do painel; ele também precisa caber inteiro atrás do card quando fechado */
-    --panel-w: min(var(--size-panel), calc(100cqw - var(--deck-w)), calc(var(--deck-w) - 2 * var(--radius-2xl)));
+    --panel-w: min(var(--size-panel), calc(100cqw - var(--deck-w)), calc(var(--deck-w) - 2 * var(--radius-card)));
     flex: 0 0 var(--deck-w);
-    height: 100%; max-height: calc(var(--size-deck-height) + 120px);
+    /* em pé, o card não fica mais comprido que isso em relação à largura */
+    height: 100%; max-height: min(calc(var(--size-deck-height) + var(--space-20) * 2), calc(var(--deck-w) * 1.7 + var(--space-20) * 2));
   }
   .deck-area { padding: 0 0 var(--space-3); }
-  .actions { padding: var(--space-3) 0 0; }
+  .actions { gap: var(--space-5); padding: var(--space-3) 0 0; }
 }
 
 /* ---------- Card de detalhes (regular) ----------
@@ -65,10 +76,10 @@
     display: block;
     position: absolute; z-index: 0;   /* abaixo dos cards (z 10–40) */
     top: 0; bottom: var(--space-3);   /* mesma altura do card */
-    left: calc(100% - var(--radius-2xl));              /* entra sob a curva do card principal */
-    width: calc(var(--panel-w) + var(--radius-2xl));
-    padding: var(--space-4) var(--space-5) var(--space-6) calc(var(--radius-2xl) + var(--space-5));
-    border-radius: 0 var(--radius-2xl) var(--radius-2xl) 0; /* reto do lado da junção */
+    left: calc(100% - var(--radius-card));             /* entra sob a curva do card principal */
+    width: calc(var(--panel-w) + var(--radius-card));
+    padding: var(--space-4) var(--space-5) var(--space-6) calc(var(--radius-card) + var(--space-5));
+    border-radius: 0 var(--radius-card) var(--radius-card) 0; /* reto do lado da junção */
     background: var(--color-surface);
     box-shadow: var(--shadow-lg);
     overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
@@ -89,8 +100,48 @@
   .detail-panel-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-bottom: var(--space-3); }
   .detail-panel-title { font: var(--text-title-3); }
   .detail-panel .close-btn { margin-right: calc(-1 * var(--space-2)); }
-  .detail-panel .group { background: var(--color-bg); }
+  .detail-panel .group, .detail-panel .state-note { background: var(--color-bg); }
   .detail-panel .section-title { font: var(--text-headline); margin: var(--space-5) 0 var(--space-2); }
+
+  /* Nos detalhes, título e linhas quebram em vez de cortar */
+  .detail-panel .row-title,
+  .detail-panel .row-sub { white-space: normal; overflow-wrap: anywhere; }
+}
+
+/* ---------- Palco largo: o card deita (contracapa aberta) ----------
+ * Não sobra espaço ao lado; os detalhes abrem por cima da capa, e o nome, as faixas e o
+ * "Ver menos" continuam à vista.
+ */
+@container stage (min-width: 660px) and (orientation: landscape) {
+  .discover-main {
+    --deck-w: min(var(--size-deck-wide), 100cqw);
+    max-height: calc(var(--size-deck-wide-height) + var(--size-action) + var(--space-6));
+  }
+  .discover-main.is-expanded { transform: none; }
+  .actions { gap: var(--space-8); }
+  .actions .action { flex-direction: row; gap: var(--space-2); font: var(--text-subhead); font-weight: var(--weight-semibold); }
+
+  .detail-panel {
+    z-index: 50; /* acima dos cards (z 10–40) */
+    left: 0; width: var(--ratio-sleeve);
+    padding: var(--space-4) var(--space-5) var(--space-6);
+    border-radius: var(--radius-card);
+    opacity: 0;
+    transform: translateX(calc(-1 * var(--space-6)));
+    transition: transform var(--dur-slow) var(--ease-drawer), opacity var(--dur-base) var(--ease), visibility 0s linear var(--dur-slow);
+  }
+  .discover-main.is-expanded .detail-panel {
+    opacity: 1;
+    transform: none;
+    transition: transform var(--dur-slow) var(--ease-drawer), opacity var(--dur-base) var(--ease), visibility 0s;
+  }
+}
+
+/* celular deitado: a capa cede largura para a ficha caber na altura; os detalhes, por cima,
+   ocupam mais que a capa para continuarem legíveis */
+@container stage (min-width: 660px) and (orientation: landscape) and (max-height: 440px) {
+  .discover-main { --ratio-sleeve: 30%; }
+  .detail-panel { width: var(--ratio-panel-short); padding: var(--space-3) var(--space-4) var(--space-4); }
 }
 
 @media (prefers-reduced-motion: reduce) {

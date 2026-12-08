@@ -17,11 +17,15 @@ export function openFilterSheet() {
   const segments = group
     ? (available('vw_recomendacao_vagas') ? [['Todos', 'Todos'], [FIT_FILTER, 'Combinam com suas vagas']] : [])
     : GROUP_TYPES.map((type) => [type, type]);
+  const kindLabel = group ? 'Quais músicos' : 'Tipo de grupo';
+  const searchLabel = group ? 'Buscar músico' : 'Buscar grupo';
+  const placeholder = group ? 'Instrumento, gênero ou cidade' : 'Cidade, gênero ou nome';
+  // Os rótulos visíveis repetem o nome acessível de cada controle (por isso aria-hidden).
+  const caption = (text) => `<span class="field-label" aria-hidden="true">${text}</span>`;
   const body = `
-    ${segments.length ? segmented({ name: 'tipo', label: group ? 'Quais músicos' : 'Tipo de grupo', options: segments, selected: state.filter.type }) : ''}
-    ${group
-      ? searchField({ id: 'filter-q', label: 'Buscar músico', placeholder: 'Instrumento, gênero ou cidade', value: state.filter.q, enterkeyhint: 'done' })
-      : searchField({ id: 'filter-q', label: 'Buscar grupo', placeholder: 'Cidade, gênero ou nome', value: state.filter.q, enterkeyhint: 'done' })}`;
+    ${segments.length ? `${caption(kindLabel)}${segmented({ name: 'tipo', label: kindLabel, options: segments, selected: state.filter.type })}` : ''}
+    ${caption(searchLabel)}
+    ${searchField({ id: 'filter-q', label: searchLabel, placeholder, value: state.filter.q, enterkeyhint: 'done' })}`;
   const foot = `
     <button class="btn btn-primary btn-block" type="button" data-filter-done></button>
     <button class="btn btn-plain btn-block" type="button" data-filter-clear>Limpar filtros</button>`;

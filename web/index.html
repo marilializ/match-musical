@@ -3,10 +3,12 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F2F2F7" media="(prefers-color-scheme: light)">
-  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#F6F2F4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1E0C14" media="(prefers-color-scheme: dark)">
   <meta name="description" content="SYNC — deslize para encontrar seu grupo musical.">
   <title>SYNC</title>
+  <!-- Favicon = a marca (.logo-mark). Embutido: o WebMain não serve .svg com o tipo certo. -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3ClinearGradient id='g' x2='1' y2='1'%3E%3Cstop stop-color='%23FF2D55'/%3E%3Cstop offset='1' stop-color='%23FF5E3A'/%3E%3C/linearGradient%3E%3Crect width='32' height='32' rx='8' fill='url(%23g)'/%3E%3Cpath transform='translate(6 6) scale(.8333)' d='M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2' fill='none' stroke='%23fff' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..800&family=Montserrat:wght@600..800&display=swap">
@@ -30,6 +32,7 @@
   <link rel="stylesheet" href="/css/features/match-details.css">
   <link rel="stylesheet" href="/css/pages/discover.css">
   <link rel="stylesheet" href="/css/pages/vagas.css">
+  <link rel="stylesheet" href="/css/pages/matches.css">
   <link rel="stylesheet" href="/css/pages/perfil.css">
   <script type="module" src="/js/main.js"></script>
 </head>
@@ -62,6 +65,7 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
     <symbol id="i-person-add" viewBox="0 0 24 24"><circle cx="10" cy="8" r="4"/><path d="M2.5 20.5c1.2-3.8 4.2-5.5 7.5-5.5 1.6 0 3.1.4 4.4 1.2M18.5 13.5v6M15.5 16.5h6"/></symbol>
     <symbol id="i-wave" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 11v2"/></symbol>
+    <symbol id="i-chart" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-4M12 16V5M17 16V9"/></symbol>
   </svg>
 
   <!-- Casca do app. Cada <section> é preenchida pela sua tela em js/pages/. -->
@@ -73,7 +77,7 @@
 
     <!-- Tab bar no celular; sidebar a partir de 768px -->
     <nav class="tabbar" aria-label="Navegação">
-      <a class="tabbar-brand wordmark" href="#descobrir" aria-label="SYNC, Descobrir"><span class="logo-mark" aria-hidden="true"><svg class="icon"><use href="#i-wave"/></svg></span><span class="wordmark-text">sync</span></a>
+      <a class="tabbar-brand wordmark" href="#descobrir" aria-label="SYNC, Descobrir" translate="no"><span class="logo-mark" aria-hidden="true"><svg class="icon"><use href="#i-wave"/></svg></span><span class="wordmark-text">sync</span></a>
       <div class="tabbar-items">
         <span class="tab-lens" aria-hidden="true"></span>
         <a class="tab" href="#descobrir" data-tab="descobrir">
@@ -97,7 +101,7 @@
           <span>Perfil</span>
         </a>
       </div>
-      <p class="tabbar-status" data-connection></p>
+      <p class="tabbar-status" data-connection hidden><span class="status-dot" aria-hidden="true"></span><span>Demonstração</span></p>
     </nav>
   </div>
 

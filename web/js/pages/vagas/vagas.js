@@ -17,7 +17,7 @@ import { navBar, bindNavBar } from '../../ui/nav-bar.js';
 import { segmented, selectSegment } from '../../ui/segmented.js';
 import { searchField } from '../../ui/search-field.js';
 import { chips } from '../../ui/chips.js';
-import { list, row, rowIcon, skeletonList } from '../../ui/list.js';
+import { list, row, skeletonList } from '../../ui/list.js';
 import { emptyState } from '../../ui/empty.js';
 import { icon } from '../../ui/icon.js';
 import { pill } from '../../ui/pill.js';
@@ -40,24 +40,32 @@ const local = {
 
 let view;
 let content;
+let summaryBox;
 let levels;
 let tools;
 
 export function init(section) {
   view = section;
+  view.classList.add('view-vagas');
   view.innerHTML = `
     ${navBar('Vagas')}
     <div class="view-scroll">
-      <h1 class="large-title">Vagas</h1>
-      <div data-musician-tools>
-        ${segmented({ name: 'vagas', label: 'Quais vagas', options: [['para-voce', 'Para você'], ['todas', 'Todas']], selected: local.tab })}
-        ${searchField({ id: 'vagas-q', label: 'Buscar vaga', placeholder: 'Instrumento ou função' })}
-        <div data-levels></div>
+      <div class="vagas-layout">
+        <div class="vagas-side">
+          <h1 class="large-title">Vagas</h1>
+          <div data-musician-tools>
+            ${segmented({ name: 'vagas', label: 'Quais vagas', options: [['para-voce', 'Para você'], ['todas', 'Todas']], selected: local.tab })}
+            ${searchField({ id: 'vagas-q', label: 'Buscar vaga', placeholder: 'Instrumento ou função' })}
+            <div class="level-filter" data-levels></div>
+          </div>
+          <div data-summary></div>
+        </div>
+        <div class="vagas-main" data-content></div>
       </div>
-      <div data-content></div>
     </div>`;
   bindNavBar(view);
   content = view.querySelector('[data-content]');
+  summaryBox = view.querySelector('[data-summary]');
   levels = view.querySelector('[data-levels]');
   tools = view.querySelector('[data-musician-tools]');
   renderLevels();
@@ -108,16 +116,39 @@ function onClick(event) {
 const hasFilters = () => Boolean(local.q.trim() || local.level);
 const clearButton = () => '<button class="btn btn-secondary" type="button" data-clear>Limpar busca</button>';
 
+/** Os chips ficam numa linha que rola: são desenhados uma vez, para a rolagem não voltar ao começo. */
 function renderLevels() {
-  levels.innerHTML = chips({ label: 'Nível mínimo', options: LEVEL_OPTIONS, selected: local.level, attr: 'data-level' });
+  if (!levels.firstElementChild) levels.innerHTML = chips({ label: 'Nível mínimo', options: LEVEL_OPTIONS, selected: local.level, attr: 'data-level' });
+  for (const chip of levels.querySelectorAll('[data-level]')) {
+    const checked = chip.dataset.level === local.level;
+    chip.setAttribute('aria-checked', String(checked));
+    chip.tabIndex = checked ? 0 : -1;
+    if (checked) reveal(chip);
+  }
+}
+
+/** Rola só a linha dos chips até o escolhido aparecer inteiro, fora da borda esmaecida. */
+function reveal(chip) {
+  const line = chip.parentElement;
+  const visible = line.getBoundingClientRect();
+  const box = chip.getBoundingClientRect();
+  const edge = parseFloat(getComputedStyle(line).paddingRight) || 0;
+  if (box.left < visible.left) line.scrollLeft -= visible.left - box.left + edge;
+  else if (box.right > visible.right - edge) line.scrollLeft += box.right - visible.right + edge;
+}
+
+/** side = coluna dos filtros (resumo); main = lista. No celular, um vem logo depois do outro. */
+function paint({ side = '', main = '' }) {
+  summaryBox.innerHTML = side;
+  content.innerHTML = main;
 }
 
 function render() {
-  if (!state.data) { content.innerHTML = skeletonList(4); return; }
+  if (!state.data) { paint({ main: skeletonList(4) }); return; }
   const group = isGroupProfile();
   tools.hidden = group; // busca e abas são do lado do músico
-  if (group) content.innerHTML = renderOwn();
-  else content.innerHTML = local.tab === 'todas' ? renderAll() : renderForYou();
+  if (group) paint(renderOwn());
+  else paint(local.tab === 'todas' ? renderAll() : renderForYou());
 }
 
 /* ---------- Perfil de grupo: suas vagas ---------- */
@@ -128,11 +159,11 @@ const newVacancyButton = (className = 'btn-primary') =>
 function ownVacancyRow(vacancy) {
   const count = vacancy.candidates;
   return row({
-    leading: rowIcon('briefcase', 'var(--color-super)'),
+    className: 'row-vacancy row-own',
     title: vacancy.title || 'Vaga',
-    subtitle: levelLabel(vacancy.level) || 'Qualquer nível',
-    subtitle2: vacancy.description || '',
-    trailing: count ? pill(count === 1 ? '1 combina' : `${count} combinam`, 'like') : '',
+    aside: levelLabel(vacancy.level) || 'Qualquer nível',
+    subtitle: vacancy.description || '',
+    foot: count ? pill(count === 1 ? '1 combina' : `${count} combinam`, 'like') : '',
     chevron: true,
     attrs: `data-open-vacancy="${vacancy.id}"`,
   });
@@ -141,19 +172,22 @@ function ownVacancyRow(vacancy) {
 function renderOwn() {
   const rows = state.data.myVacancies;
   if (!rows.length) {
-    return emptyState({
-      icon: 'briefcase', title: 'Nenhuma vaga aberta',
-      text: 'Abra uma vaga para dizer quem vocês procuram.',
-      actions: newVacancyButton(),
-    });
+    return {
+      main: emptyState({
+        icon: 'briefcase', title: 'Nenhuma vaga aberta',
+        text: 'Abra uma vaga para dizer quem vocês procuram.',
+        actions: newVacancyButton(),
+      }),
+    };
   }
-  return `
-    <div class="own-vacancies-head">
-      <h2 class="section-title">${plural(rows.length, 'vaga aberta', 'vagas abertas')}</h2>
-      ${newVacancyButton('btn-secondary btn-compact')}
-    </div>
-    ${list(rows.map(ownVacancyRow))}
-    <p class="footnote">Toque numa vaga para ver quem combina.</p>`;
+  return {
+    side: `
+      <div class="own-vacancies-head">
+        <h2 class="section-title">${plural(rows.length, 'vaga aberta', 'vagas abertas')}</h2>
+        ${newVacancyButton('btn-secondary btn-compact')}
+      </div>`,
+    main: `${list(rows.map(ownVacancyRow))}<p class="footnote">Toque numa vaga para ver quem combina.</p>`,
+  };
 }
 
 function renderAll() {
@@ -161,29 +195,35 @@ function renderAll() {
   const rows = state.data.vacancies.filter((v) =>
     (!query || norm(`${v.title} ${v.group} ${v.city}`).includes(query)) && (!local.level || v.level === local.level));
   if (!rows.length) {
-    return emptyState({
-      icon: 'search', title: 'Nenhuma vaga',
-      text: hasFilters() ? 'Tente outro instrumento ou nível.' : 'Quando abrirem vagas, elas aparecem aqui.',
-      actions: hasFilters() ? clearButton() : '',
-    });
+    return {
+      main: emptyState({
+        icon: 'search', title: 'Nenhuma vaga',
+        text: hasFilters() ? 'Tente outro instrumento ou nível.' : 'Quando abrirem vagas, elas aparecem aqui.',
+        actions: hasFilters() ? clearButton() : '',
+      }),
+    };
   }
-  return `<p class="footnote list-count">${plural(rows.length, 'vaga aberta', 'vagas abertas')}</p>${list(rows.map((v) => vacancyRow(v)))}`;
+  return { main: `<p class="footnote list-count">${plural(rows.length, 'vaga aberta', 'vagas abertas')}</p>${list(rows.map((v) => vacancyRow(v)))}` };
 }
 
 function renderForYou() {
   const rec = local.rec;
   if (!available('vw_recomendacao_vagas') || rec?.unavailable) {
-    return emptyState({
-      icon: 'sparkles', title: 'Recomendações indisponíveis', text: 'Veja todas as vagas abertas.',
-      actions: '<button class="btn btn-secondary" type="button" data-goto-all>Ver todas</button>',
-    });
+    return {
+      main: emptyState({
+        icon: 'sparkles', title: 'Recomendações indisponíveis', text: 'Veja todas as vagas abertas.',
+        actions: '<button class="btn btn-secondary" type="button" data-goto-all>Ver todas</button>',
+      }),
+    };
   }
-  if (!rec) return `<div class="summary-skeleton" aria-hidden="true"></div>${skeletonList(4)}`;
+  if (!rec) return { side: '<div class="summary-skeleton" aria-hidden="true"></div>', main: skeletonList(4) };
   if (rec.error) {
-    return emptyState({
-      icon: 'info', title: 'Não deu para carregar', text: rec.error,
-      actions: '<button class="btn btn-secondary" type="button" data-retry>Tentar de novo</button>',
-    });
+    return {
+      main: emptyState({
+        icon: 'info', title: 'Não deu para carregar', text: rec.error,
+        actions: '<button class="btn btn-secondary" type="button" data-retry>Tentar de novo</button>',
+      }),
+    };
   }
   const { open = 0, compatible = 0, recommended = 0 } = rec.indicator;
   const summary = `
@@ -192,15 +232,18 @@ function renderForYou() {
       <p class="summary-sub">Seu nível atende ${compatible} de ${plural(open, 'vaga aberta', 'vagas abertas')}</p>
     </div>`;
   if (!rec.rows.length) {
-    return summary + emptyState({
-      icon: 'sparkles',
-      title: hasFilters() ? 'Nada com essa busca' : 'Nenhuma recomendação',
-      text: hasFilters() ? 'Mude o instrumento ou o nível.' : 'Veja todas as vagas abertas.',
-      actions: hasFilters() ? clearButton() : '<button class="btn btn-secondary" type="button" data-goto-all>Ver todas</button>',
-    });
+    return {
+      side: summary,
+      main: emptyState({
+        icon: 'sparkles',
+        title: hasFilters() ? 'Nada com essa busca' : 'Nenhuma recomendação',
+        text: hasFilters() ? 'Mude o instrumento ou o nível.' : 'Veja todas as vagas abertas.',
+        actions: hasFilters() ? clearButton() : '<button class="btn btn-secondary" type="button" data-goto-all>Ver todas</button>',
+      }),
+    };
   }
   const count = hasFilters() ? `<p class="footnote list-count">${plural(rec.rows.length, 'resultado', 'resultados')}</p>` : '';
-  return summary + count + list(rec.rows.map((v) => vacancyRow(v, { recommended: true })), { className: rec.stale ? 'is-stale' : '' });
+  return { side: summary, main: count + list(rec.rows.map((v) => vacancyRow(v, { recommended: true })), { className: rec.stale ? 'is-stale' : '' }) };
 }
 
 /** Renderiza já o que tem e busca recomendações se a combinação de filtros mudou. */

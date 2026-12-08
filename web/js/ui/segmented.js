@@ -8,9 +8,9 @@ import { esc } from '../core/format.js';
 export function segmented({ name, label, options, selected }) {
   const index = Math.max(0, options.findIndex(([value]) => value === selected));
   return `
-    <div class="segmented" data-segmented="${esc(name)}" role="tablist" aria-label="${esc(label)}" style="--seg-count:${options.length};--seg:${index}">
+    <div class="segmented" data-segmented="${esc(name)}" data-count="${options.length}" role="tablist" aria-label="${esc(label)}" style="--seg-count:${options.length};--seg:${index}">
       <span class="seg-thumb" aria-hidden="true"></span>
-      ${options.map(([value, text]) => `<button type="button" role="tab" data-seg="${esc(value)}" aria-selected="${value === selected}">${esc(text)}</button>`).join('')}
+      ${options.map(([value, text], i) => `<button type="button" role="tab" data-seg="${esc(value)}" aria-selected="${value === selected}" tabindex="${i === index ? 0 : -1}">${esc(text)}</button>`).join('')}
     </div>`;
 }
 
@@ -20,6 +20,7 @@ export function selectSegment(root, value) {
   buttons.forEach((button, index) => {
     const on = button.dataset.seg === value;
     button.setAttribute('aria-selected', String(on));
+    button.tabIndex = on ? 0 : -1;
     if (on) root.style.setProperty('--seg', index);
   });
 }

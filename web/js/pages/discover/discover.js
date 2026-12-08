@@ -35,10 +35,13 @@ export function init(section) {
   view = section;
   view.innerHTML = `
     <header class="discover-header">
-      <h1 class="wordmark only-compact"><span class="logo-mark" aria-hidden="true">${icon('wave')}</span>sync</h1>
+      <div class="discover-brand only-compact">
+        <h1 class="wordmark" translate="no"><span class="logo-mark" aria-hidden="true">${icon('wave')}</span>sync</h1>
+        <p class="demo-note" data-demo-note hidden><span class="status-dot" aria-hidden="true"></span>Demonstração</p>
+      </div>
       <h1 class="sr-only only-regular">Descobrir</h1>
       <button class="icon-btn has-label" type="button" data-open-filters aria-label="Filtros">
-        ${icon('sliders')}<span class="only-regular" aria-hidden="true">Filtros</span><span class="icon-dot" hidden></span>
+        ${icon('sliders')}<span aria-hidden="true">Filtros</span><span class="icon-dot" hidden></span>
       </button>
     </header>
     <div class="discover-stage">
@@ -89,6 +92,7 @@ export function onResize() { deck.relayout(); }
 function refresh() {
   const count = deck.sync();
   for (const button of buttons.values()) button.setAttribute('aria-disabled', String(!count));
+  view.querySelector('[data-demo-note]').hidden = !state.demo;
   const active = filterActive();
   view.querySelector('.icon-dot').hidden = !active;
   view.querySelector('[data-open-filters]').setAttribute('aria-label', active ? 'Filtros (ativos)' : 'Filtros');
@@ -109,6 +113,8 @@ function onKey(event) {
   if (state.route !== 'descobrir' || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
   if (document.querySelector('dialog[open]') || isTyping(event.target)) return;
   if (event.key === 'Escape' && details.openId != null) { closeDetails(); return; }
+  // com o foco nos detalhes ou na navegação, as setas são deles (rolar), não do deck
+  if (event.target.closest?.('[data-detail-panel], .tabbar')) return;
   const decision = KEY_TO_DECISION[event.key];
   if (!decision) return;
   event.preventDefault();
@@ -164,7 +170,8 @@ function paintButtons(wants) {
   const amount = { Like: wants.like, Dislike: wants.nope, 'Super Like': wants.super };
   for (const [decision, button] of buttons) {
     const value = amount[decision];
-    button.style.transform = value > 0 ? `scale(${1 + 0.12 * value})` : '';
+    // com "Reduzir movimento", só a cor avisa que passou do limite
+    button.style.transform = value > 0 && !reducedMotion() ? `scale(${1 + 0.12 * value})` : '';
     button.classList.toggle('is-armed', value >= 1);
   }
 }

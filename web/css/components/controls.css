@@ -3,84 +3,112 @@
 .segmented {
   position: relative;
   display: grid; grid-auto-flow: column; grid-auto-columns: 1fr;
-  height: 36px; padding: var(--space-1);
+  min-height: var(--size-hit);
   margin-bottom: var(--space-4);
   border-radius: var(--radius-pill);
   background: var(--color-fill);
+  container-type: inline-size;
 }
 .seg-thumb {
-  position: absolute; top: var(--space-1); bottom: var(--space-1); left: var(--space-1);
-  width: calc((100% - var(--space-2)) / var(--seg-count, 2));
+  position: absolute; top: 0; bottom: 0; left: 0;
+  width: calc(100% / var(--seg-count, 2));
   border-radius: var(--radius-pill);
-  background: var(--color-surface-raised);
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12), 0 0 0 1px var(--material-edge);
+  background: var(--gradient-brand);
   transform: translateX(calc(var(--seg, 0) * 100%));
   transition: transform var(--spring-snappy-duration) var(--spring-snappy);
 }
 .segmented button {
   position: relative; z-index: 1;
+  min-width: 0; padding: 0 var(--space-1);
   border-radius: var(--radius-pill);
   font: var(--text-subhead); font-weight: var(--weight-semibold);
   color: var(--color-label-2);
+  overflow-wrap: anywhere;
   transition: color var(--dur-fast) var(--ease);
 }
-.segmented button[aria-selected="true"] { color: var(--color-label); }
+/* com texto ampliado, "Orquestra" cresce só até caber na sua fatia, sem quebrar no meio */
+.segmented button { font-size: min(0.9375rem, 100cqw / var(--seg-count, 2) * 0.186); }
+@media (min-width: 1024px) and (pointer: fine) { .segmented button { font-size: min(0.8125rem, 100cqw / var(--seg-count, 2) * 0.186); } }
+.segmented button[aria-selected="true"] { color: var(--color-on-brand); }
+@media (hover: hover) { .segmented button[aria-selected="false"]:hover { color: var(--color-label); } }
+/* quatro opções numa tela muito estreita: letra um degrau menor para "Orquestra" não quebrar */
+@media (max-width: 374.98px) { .segmented button { padding: 0; font-size: min(0.8125rem, 100cqw / var(--seg-count, 2) * 0.186); } }
+/* Texto ampliado numa tela estreita: as quatro opções do tipo de grupo passam a duas fileiras,
+   e a escolhida é pintada no próprio botão (o indicador que desliza só serve em uma linha) */
+@media (max-width: 19em) {
+  .segmented[data-segmented="tipo"][data-count="4"] { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); border-radius: var(--radius-lg); }
+  .segmented[data-segmented="tipo"][data-count="4"] .seg-thumb { display: none; }
+  .segmented[data-segmented="tipo"][data-count="4"] button { min-height: var(--size-hit); border-radius: var(--radius-lg); font-size: min(0.9375rem, 100cqw / 2 * 0.186); }
+  .segmented[data-segmented="tipo"][data-count="4"] button[aria-selected="true"] { background: var(--gradient-brand); }
+}
 
 .search {
   display: flex; align-items: center; gap: var(--space-2);
-  height: var(--size-field); padding: 0 var(--space-3);
+  min-height: var(--size-field); padding: 0 var(--space-3);
   border-radius: var(--radius-md);
-  background: var(--color-fill);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-field-border);
   color: var(--color-label-2);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
-.search:focus-within { box-shadow: 0 0 0 2px var(--color-focus); }
+.search:focus-within { box-shadow: 0 0 0 3px var(--color-focus); outline: 3px solid transparent; }
+.sheet .search { background: var(--color-surface-in-sheet); }
 .search .icon { width: 20px; height: 20px; }
 .search input {
-  flex: 1; min-width: 0; height: 100%;
+  flex: 1; min-width: 0; height: var(--size-field);
   border: 0; background: transparent; outline: none;
   font: var(--text-body); color: var(--color-label);
 }
-.search input::placeholder { color: var(--color-label-2); }
+.search input::placeholder { color: var(--color-label-2); opacity: 1; }
 .search input::-webkit-search-cancel-button { -webkit-appearance: none; }
 
-.chips {
-  display: flex; gap: var(--space-2);
-  margin: 0 calc(-1 * var(--space-4));
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  overflow-x: auto; scrollbar-width: none;
-}
-.chips::-webkit-scrollbar { display: none; }
-@media (min-width: 768px) { .chips { flex-wrap: wrap; margin: 0; padding: var(--space-3) 0 var(--space-4); } }
+/* Todos à vista: quebram em linhas em vez de rolar para fora da tela */
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-2); padding: var(--space-3) 0 var(--space-4); }
 .chip {
   flex: none;
-  height: var(--size-chip); padding: 0 var(--space-4);
+  min-height: var(--size-hit); padding: 0 var(--space-4);
   border-radius: var(--radius-pill);
-  background: var(--color-fill);
-  font: var(--text-subhead); font-weight: var(--weight-medium);
+  background: var(--color-surface);
+  box-shadow: inset 0 0 0 1px var(--color-control-border);
+  font: var(--text-subhead); font-weight: var(--weight-semibold);
   color: var(--color-label);
-  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), transform var(--dur-instant) var(--ease-out);
+  transition: background-color var(--dur-fast) var(--ease), color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease), transform var(--dur-instant) var(--ease-out);
 }
+.sheet .chip { background: var(--color-surface-in-sheet); }
 .chip:active { transform: scale(var(--press-scale)); }
-.chip[aria-checked="true"] { background: var(--color-inverse); color: var(--color-on-inverse); }
-@media (hover: hover) { .chip[aria-checked="false"]:hover { background: var(--color-fill-strong); } }
+.chip[aria-checked="true"] { background: var(--color-inverse); color: var(--color-on-inverse); box-shadow: none; }
+@media (hover: hover) { .chip[aria-checked="false"]:hover { box-shadow: inset 0 0 0 2px var(--color-label-2); } }
 
+.field::placeholder { color: var(--color-label-2); opacity: 1; }
 .field-label {
   display: block; margin: 0 0 var(--space-2) var(--space-1);
-  font: var(--text-footnote); font-weight: var(--weight-semibold); color: var(--color-label-2);
+  font: var(--text-subhead); font-weight: var(--weight-semibold); color: var(--color-label);
 }
 .field {
   width: 100%; height: var(--size-button); padding: 0 var(--space-4);
-  border: 0; border-radius: var(--radius-lg);
+  border: 0; border-radius: var(--radius-md);
   background: var(--color-surface-in-sheet);
   font: var(--text-body); color: var(--color-label);
-  box-shadow: inset 0 0 0 1px var(--color-separator);
+  box-shadow: inset 0 0 0 1px var(--color-field-border);
   transition: box-shadow var(--dur-fast) var(--ease);
 }
-.field:focus { box-shadow: inset 0 0 0 2px var(--color-focus); outline: none; }
+.field:focus { box-shadow: inset 0 0 0 2px var(--color-focus); outline: 2px solid transparent; outline-offset: -2px; }
 .field[aria-invalid="true"] { box-shadow: inset 0 0 0 2px var(--color-nope); }
-.field-error { margin: var(--space-2) var(--space-1) 0; font: var(--text-footnote); color: var(--color-nope); }
-.field-optional { font-weight: var(--weight-regular); color: var(--color-label-3); }
+@media (hover: hover) {
+  .field:hover:not(:focus):not([aria-invalid="true"]):not(:disabled),
+  .search:hover:not(:focus-within) { box-shadow: inset 0 0 0 2px var(--color-field-border); }
+}
+.field-error { margin: var(--space-2) var(--space-1) 0; font: var(--text-footnote); font-weight: var(--weight-semibold); color: var(--color-nope); }
+/* Erro do servidor (não é de um campo): fica à vista no pé do formulário, mesmo com a
+   página rolada até o começo */
+.field-error[data-form-error] {
+  position: sticky; bottom: 0; z-index: 1;
+  margin: 0; padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--color-nope); border-radius: var(--radius-md);
+  background: var(--color-surface-in-sheet);
+  font: var(--text-subhead); font-weight: var(--weight-semibold);
+}
+.field-optional { font-weight: var(--weight-regular); color: var(--color-label-2); }
 .field-hint { margin: var(--space-2) var(--space-1) 0; font: var(--text-footnote); color: var(--color-label-2); }
 textarea.field {
   height: auto; min-height: calc(var(--size-button) * 2);
@@ -91,9 +119,9 @@ textarea.field {
 /* Formulário em coluna (cadastro de perfil, abrir vaga) */
 .form-stack { display: grid; gap: var(--space-4); }
 .form-stack .section-title { margin: var(--space-2) 0 0; }
-.form-stack .chips { margin: 0; padding: 0; flex-wrap: wrap; }
+.form-stack .chips { padding: 0; }
 .form-field sync-dropdown { display: block; }
-.form-field sync-dropdown .dd-trigger { width: 100%; justify-content: space-between; background: var(--color-surface-in-sheet); box-shadow: inset 0 0 0 1px var(--color-separator); }
+.form-field sync-dropdown .dd-trigger { width: 100%; justify-content: space-between; background: var(--color-surface-in-sheet); box-shadow: inset 0 0 0 1px var(--color-field-border); }
 .form-note {
   display: flex; align-items: flex-start; gap: var(--space-2);
   padding: var(--space-3) var(--space-4);

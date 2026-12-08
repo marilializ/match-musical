@@ -29,22 +29,28 @@ dialog.sheet.is-open { background: var(--color-scrim); }
 dialog.sheet.is-open .sheet-panel { transform: none; }
 dialog.sheet.is-closing .sheet-panel { transition-duration: 280ms; }
 
-.sheet-handle { flex: none; position: relative; touch-action: none; cursor: grab; }
+.sheet-handle { flex: none; position: relative; touch-action: none; cursor: grab; user-select: none; }
 .sheet-grabber {
   display: block; width: 36px; height: 4px; margin: var(--space-2) auto 0;
   border-radius: var(--radius-xs); background: var(--color-label-3);
 }
+/* O mesmo topo em todas as sheets: folga abaixo do indicador de arrastar. */
 .sheet-head {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
-  min-height: var(--size-header); padding: 0 var(--space-2) 0 var(--space-5);
+  min-height: var(--size-header); padding: var(--space-3) var(--space-2) var(--space-2) var(--space-5);
 }
 .sheet-head.is-bare { justify-content: flex-end; min-height: var(--size-hit); }
-.sheet-title { font: var(--text-title-2); letter-spacing: var(--tracking-tight); }
+.sheet-title { min-width: 0; font: var(--text-title-2); letter-spacing: var(--tracking-tight); overflow-wrap: break-word; }
 
 .sheet-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 var(--space-5) var(--space-6); }
 .sheet-body:last-child { padding-bottom: calc(var(--space-6) + env(safe-area-inset-bottom)); }
+.sheet-body:focus-visible { outline-offset: -3px; } /* área que rola: o contorno fica por dentro, sem ser cortado */
 .sheet-foot .footnote { margin-top: var(--space-2); text-align: center; }
-.sheet-foot { flex: none; padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom)); }
+/* o fio separa o que rola do que fica preso embaixo */
+.sheet-foot { flex: none; padding: var(--space-3) var(--space-5) calc(var(--space-4) + env(safe-area-inset-bottom)); box-shadow: 0 -1px 0 var(--color-separator); }
+.sheet-group .sheet-foot { box-shadow: 0 -1px 0 var(--color-separator); }
+/* quem recebe o foco não fica escondido atrás do rodapé, e o erro embaixo do campo aparece junto */
+.sheet .field { scroll-margin-block: var(--space-10) var(--space-12); }
 .sheet .group { background: var(--color-surface-in-sheet); }
 .sheet .section-title:first-child { margin-top: 0; }
 
@@ -60,10 +66,31 @@ dialog.sheet.is-closing .sheet-panel { transition-duration: 280ms; }
   }
   dialog.sheet.is-open .sheet-panel { opacity: 1; transform: translate(-50%, -50%); }
   dialog.sheet.is-closing .sheet-panel { transition-duration: var(--dur-base); }
-  .sheet-handle { cursor: default; }
+  .sheet-handle { cursor: default; user-select: auto; }
   .sheet-grabber { visibility: hidden; height: 0; margin: 0; }
-  .sheet-head { min-height: 64px; padding-top: var(--space-2); }
+  .sheet-head { min-height: var(--size-header); padding: var(--space-5) var(--space-3) var(--space-3) var(--space-5); }
   .sheet-body:last-child, .sheet-foot { padding-bottom: var(--space-6); }
+}
+
+/* Tela baixa (celular deitado ou muito pequeno): menos respiro, para o conteúdo e o botão
+   principal caberem juntos */
+@media (max-height: 36em) {
+  .sheet-panel { max-height: calc(100dvh - env(safe-area-inset-top) - var(--space-2)); }
+  .sheet-head { min-height: var(--size-hit); padding-top: var(--space-2); padding-bottom: var(--space-1); }
+  .sheet-body:last-child { padding-bottom: var(--space-3); }
+  .sheet-foot { padding-top: var(--space-2); padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom)); }
+  .sheet-foot .btn { height: var(--size-hit); }
+  .sheet-foot .footnote { margin-top: var(--space-1); }
+}
+@media (max-height: 36em) and (orientation: landscape) {
+  .sheet-foot:has(> .btn + .btn) { display: flex; gap: var(--space-2); }
+  .sheet-foot:has(> .btn + .btn) > .btn { flex: 1 1 0; min-width: 0; }
+}
+/* Texto muito ampliado numa tela baixa: título e botão presos deixariam uma fresta para o
+   conteúdo. A sheet inteira passa a rolar. */
+@media (max-height: 24em) {
+  .sheet:not(.sheet-match) .sheet-panel { overflow-y: auto; overscroll-behavior: contain; }
+  .sheet:not(.sheet-match) .sheet-body { flex: none; overflow: visible; }
 }
 
 @media (prefers-reduced-motion: reduce) {

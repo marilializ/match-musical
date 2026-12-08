@@ -1,72 +1,119 @@
 /*
- * "Deu match!" — o único momento com mola expressiva (bounce) e coreografia:
- * é a recompensa do app. Entra uma vez, curta (< 700 ms), e nunca bloqueia: os
- * botões já funcionam enquanto a animação termina.
+ * "Deu match!" — o único momento com mola expressiva e coreografia: é a recompensa do app.
+ * Mesma linguagem do card: capa e vinil. Roda uma vez (cerca de 1,7 s) e nunca bloqueia:
+ * os botões funcionam desde o primeiro instante e aparecem em menos de 0,4 s.
+ *
+ * O estado final é o CSS normal; as animações só dizem de onde cada peça vem. Assim,
+ * com "Reduzir movimento" basta desligá-las: a tela já nasce pronta.
  */
 
 dialog.celebration {
   position: fixed; inset: 0;
   width: 100%; height: 100%; max-width: none; max-height: none;
   margin: 0; padding: 0; border: 0;
-  overflow: hidden;
-  color: #fff;
+  overflow: hidden auto; /* só rola com texto muito ampliado */
+  color: var(--color-on-brand);
   background: transparent;
 }
 dialog.celebration::backdrop { background: transparent; }
-.celebration-bg {
-  position: absolute; inset: 0;
-  background: var(--gradient-brand);
-  opacity: 0;
-  transition: opacity var(--dur-moderate) var(--ease);
-}
-.celebration-bg::after { content: ""; position: absolute; inset: 0; background: radial-gradient(80% 50% at 50% 35%, rgba(255, 255, 255, 0.28), transparent 70%); }
-.celebration.is-open .celebration-bg { opacity: 0.97; }
 .celebration.is-closing { opacity: 0; transition: opacity var(--dur-base) var(--ease); }
 
+/* Fundo: o gradiente da marca com os sulcos de um disco grande */
+.celebration-bg {
+  position: fixed; inset: 0;
+  background: var(--gradient-brand);
+  animation: fade-in var(--dur-base) var(--ease) backwards;
+}
+.celebration-bg::before, .celebration-bg::after { content: ""; position: absolute; inset: 0; }
+.celebration-bg::before {
+  background: repeating-radial-gradient(circle at var(--groove-at, 50% 36%), var(--celebration-groove) 0 1px, transparent 1px 12px);
+  -webkit-mask: radial-gradient(circle at var(--groove-at, 50% 36%), #000 8%, transparent 62%); mask: radial-gradient(circle at var(--groove-at, 50% 36%), #000 8%, transparent 62%);
+}
+.celebration-bg::after { background: radial-gradient(80% 50% at 50% 35%, var(--celebration-glow), transparent 70%); }
+
 .celebration-content {
-  position: relative; height: 100%;
-  max-width: var(--size-narrow); margin: 0 auto;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-6);
-  padding: calc(env(safe-area-inset-top) + var(--space-8)) var(--space-6) calc(env(safe-area-inset-bottom) + var(--space-8));
+  position: relative; overflow: clip; /* capas entrando e ondas não criam rolagem */
+  min-height: 100%; max-width: var(--size-sheet); margin: 0 auto;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-8);
+  padding: calc(env(safe-area-inset-top) + var(--space-6)) var(--space-4) calc(env(safe-area-inset-bottom) + var(--space-6));
   text-align: center;
 }
-.celebration-avatars { position: relative; display: flex; align-items: center; justify-content: center; height: 136px; }
-.celebration-avatars .avatar { width: 120px; height: 120px; font-size: 2.75rem; box-shadow: 0 0 0 4px #fff, var(--shadow-lg); }
-.celebration-avatars .avatar:first-child { margin-right: calc(-1 * var(--space-4)); transform: rotate(-8deg); }
-.celebration-avatars .avatar:last-child { margin-left: calc(-1 * var(--space-4)); transform: rotate(8deg); }
+.celebration-stage { width: 100%; container-type: inline-size; }
+.celebration-copy { position: relative; z-index: 1; width: 100%; display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: var(--space-2); }
+.celebration-title { font: var(--text-display); letter-spacing: var(--tracking-display); }
+.celebration-text { max-width: 100%; font: var(--text-body); text-wrap: balance; overflow-wrap: anywhere; }
+.celebration-buttons { display: grid; gap: var(--space-3); width: 100%; max-width: 320px; margin-top: var(--space-6); }
+.celebration .btn { height: auto; min-height: var(--size-button); }
+.celebration .btn:focus-visible { outline-color: var(--color-on-brand); outline-offset: 3px; }
+
+/* ---------- Os dois discos ---------- */
+.celebration-pair {
+  --s: min(var(--size-record), 100cqw / 3.2, 24dvh); /* lado da capa */
+  position: relative; width: calc(var(--s) * 3.2); height: var(--s); margin: 0 auto;
+}
+.match-record { position: absolute; top: 0; width: var(--s); height: var(--s); }
+.match-record > * { position: absolute; inset: 0; }
+.match-record.is-mine { left: 0; --c1: var(--brand-orange); --c2: var(--brand-pink); --c3: var(--brand-wine); }
+.match-record.is-other { right: 0; }
+.match-record .sleeve { z-index: 1; box-shadow: 0 0 0 3px var(--color-on-solid), var(--shadow-lg); }
+.is-mine .sleeve { transform: rotate(-7deg); }
+.is-other .sleeve { transform: rotate(7deg); }
+.is-mine .disc { transform: translateX(calc(var(--s) * 0.7)) rotate(0deg); }
+.is-other .disc { transform: translateX(calc(var(--s) * -0.7)) rotate(0deg); }
+.disc-label {
+  position: absolute; inset: 29%;
+  display: grid; place-items: center;
+  border-radius: 50%;
+  background: var(--c3); color: var(--on-disc);
+  box-shadow: 0 0 0 calc(var(--s) * 0.03) var(--c1);
+  font: var(--weight-bold) calc(var(--s) * 0.14)/1 var(--font-display);
+}
 .celebration-heart {
-  position: absolute; left: 50%; bottom: var(--space-1); z-index: 2;
+  position: absolute; left: 50%; bottom: calc(var(--size-hit) / -3); z-index: 2;
   width: var(--size-hit); height: var(--size-hit);
   margin-left: calc(var(--size-hit) / -2);
   display: grid; place-items: center;
   border-radius: var(--radius-pill);
-  background: #fff; color: var(--color-accent);
+  background: var(--color-on-solid); color: var(--color-accent);
   box-shadow: var(--shadow-md);
 }
-.celebration-title { font: var(--text-display); letter-spacing: var(--tracking-display); }
-.celebration-text { margin-top: calc(-1 * var(--space-4)); font: var(--text-body); color: rgba(255, 255, 255, 0.9); }
-.celebration-buttons { display: grid; gap: var(--space-3); width: 100%; max-width: 320px; margin-top: var(--space-4); }
+/* Ondas de som saindo do encontro; fora da animação, invisíveis */
+.celebration-wave {
+  position: absolute; left: 50%; top: 50%;
+  width: calc(var(--s) * 3); height: calc(var(--s) * 3);
+  margin: calc(var(--s) * -1.5) 0 0 calc(var(--s) * -1.5);
+  border: 4px solid var(--celebration-wave); border-radius: 50%;
+  opacity: 0; pointer-events: none;
+}
 
-.celebration .celebration-avatars .avatar,
-.celebration .celebration-heart,
-.celebration .celebration-title,
-.celebration .celebration-text,
-.celebration .celebration-buttons { opacity: 0; }
-.celebration.is-open .celebration-avatars .avatar:first-child { animation: from-left 600ms var(--spring-bouncy) forwards; }
-.celebration.is-open .celebration-avatars .avatar:last-child { animation: from-right 600ms var(--spring-bouncy) forwards; }
-.celebration.is-open .celebration-heart { animation: pop var(--spring-bouncy-duration) var(--spring-bouncy) 200ms forwards; }
-.celebration.is-open .celebration-title { animation: pop var(--spring-bouncy-duration) var(--spring-bouncy) 80ms forwards; }
-.celebration.is-open .celebration-text,
-.celebration.is-open .celebration-buttons { animation: rise var(--dur-moderate) var(--ease-out) 260ms forwards; }
+/* ---------- Coreografia ---------- */
+/* 1. as capas entram · 2. os vinis rolam para fora · 3. se encontram: coração e ondas */
+.celebration .match-record { animation: var(--dur-slow) var(--ease-out) backwards; }
+.celebration .match-record.is-mine { animation-name: record-from-left; }
+.celebration .match-record.is-other { animation-name: record-from-right; }
+.celebration .match-record .disc { animation: disc-roll var(--spring-bouncy-duration) var(--spring-bouncy) var(--delay-disc) backwards; }
+.celebration .is-other .disc { animation-name: disc-roll-back; }
+.celebration-heart { animation: pop var(--spring-bouncy-duration) var(--spring-bouncy) var(--delay-meet) backwards; }
+.celebration-wave { animation: wave var(--dur-wave) var(--ease-out) var(--delay-meet); }
+.celebration-wave:nth-child(2) { animation-delay: calc(var(--delay-meet) + var(--delay-wave)); }
+.celebration-wave:nth-child(3) { animation-delay: calc(var(--delay-meet) + var(--delay-wave) * 2); }
+.celebration-title { animation: pop var(--spring-bouncy-duration) var(--spring-bouncy) var(--delay-quick) backwards; }
+.celebration-text, .celebration-buttons { animation: rise var(--dur-moderate) var(--ease-out) var(--delay-quick) backwards; }
 
-@keyframes from-left { from { opacity: 0; transform: translateX(-64px) rotate(-20deg); } to { opacity: 1; transform: rotate(-8deg); } }
-@keyframes from-right { from { opacity: 0; transform: translateX(64px) rotate(20deg); } to { opacity: 1; transform: rotate(8deg); } }
+@keyframes record-from-left { from { opacity: 0; transform: translateX(calc(var(--s) * -1)) rotate(-12deg); } }
+@keyframes record-from-right { from { opacity: 0; transform: translateX(var(--s)) rotate(12deg); } }
+@keyframes disc-roll { from { transform: translateX(0) rotate(-320deg); } }
+@keyframes disc-roll-back { from { transform: translateX(0) rotate(320deg); } }
+@keyframes wave { from { opacity: 1; transform: scale(0.3); } 60% { opacity: 0.8; } to { opacity: 0; transform: scale(1); } }
+
+/* Celular deitado: discos de um lado, texto e botões do outro */
+@media (max-height: 36em) and (orientation: landscape) {
+  .celebration-bg { --groove-at: 28% 50%; } /* os sulcos acompanham os discos */
+  .celebration-content { max-width: var(--size-sheet-wide); flex-direction: row; gap: var(--space-8); padding-block: var(--space-4); }
+  .celebration-stage, .celebration-copy { flex: 1 1 0; min-width: 0; }
+  .celebration-buttons { margin-top: var(--space-3); }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .celebration.is-open .celebration-avatars .avatar:first-child,
-  .celebration.is-open .celebration-avatars .avatar:last-child,
-  .celebration.is-open .celebration-heart,
-  .celebration.is-open .celebration-title,
-  .celebration.is-open .celebration-text,
-  .celebration.is-open .celebration-buttons { animation: fade-in var(--dur-base) var(--ease) forwards; }
+  .celebration, .celebration * { animation: none !important; transition: none !important; }
 }

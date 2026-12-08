@@ -4,13 +4,12 @@
  */
 import { state, musicianById, isGroupProfile } from '../core/state.js';
 import { DECISIONS, DECISION_ORDER } from '../core/domain.js';
-import { esc } from '../core/format.js';
 import { openSheet } from '../ui/sheet.js';
 import { icon } from '../ui/icon.js';
 import { palette } from '../ui/avatar.js';
 import { actionButton } from '../ui/action-button.js';
-import { coverArt } from '../ui/group-art.js';
-import { musicianName, categoryPill, musicianMeta } from '../ui/musician-art.js';
+import { coverArt, identity, nameSize } from '../ui/group-art.js';
+import { musicianName, musicianFacts } from '../ui/musician-art.js';
 import { musicianDetails } from './musician-details.js';
 import { requestDecision } from './swipe.js';
 
@@ -30,13 +29,9 @@ export function openMusicianSheet(musicianId) {
   if (!musician) return null;
   const name = musicianName(musician);
   const body = `
-    <div class="detail-cover" style="${palette(musician.id)}">
-      ${coverArt({ name })}
-      <div class="card-top">${categoryPill(musician)}</div>
-      <div class="card-info">
-        <h2 class="card-name">${esc(name)}</h2>
-        <p class="card-meta">${icon('pin')}${esc(musicianMeta(musician))}</p>
-      </div>
+    <div class="detail-cover ${nameSize(name)}" style="${palette(musician.id)}">
+      ${coverArt()}
+      ${identity(name, musicianFacts(musician))}
     </div>
     ${musicianDetails(musician)}`;
 

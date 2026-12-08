@@ -12,7 +12,7 @@ export function openNewVacancySheet() {
       ${textField({ id: 'nv-funcao', name: 'funcao', label: 'Quem vocês procuram', placeholder: 'Ex.: Baterista', required: true })}
       ${choiceField({ id: 'nv-nivel', name: 'nivel', label: 'Nível mínimo' })}
       ${textArea({ id: 'nv-descricao', name: 'descricao', label: 'O que a vaga pede', placeholder: 'Ex.: Ensaios aos sábados, repertório de rock' })}
-      <p class="field-error" data-form-error hidden></p>
+      <p class="field-error" data-form-error role="alert" hidden></p>
     </form>`;
   const foot = '<button class="btn btn-primary btn-block" type="submit" form="new-vacancy-form"><span>Abrir vaga</span></button>';
   const sheet = openSheet({ title: 'Abrir vaga', body, foot });

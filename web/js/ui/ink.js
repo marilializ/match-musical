@@ -1,7 +1,7 @@
 /**
  * Tinta direcional nos botões redondos: grava em --ink-x/--ink-y o ponto onde o mouse
  * entrou (a cor nasce ali) e, ao sair, o ponto de saída (a cor recolhe para lá).
- * O desenho e o tempo ficam no CSS (.action::before); aqui é só a posição.
+ * O desenho e o tempo ficam no CSS (.action-disc::before); aqui é só a posição.
  * Toque não tem hover: só reage a mouse/caneta.
  */
 const clamp = (value) => Math.min(100, Math.max(0, value));
@@ -12,7 +12,7 @@ function place(element, event) {
   element.style.setProperty('--ink-y', `${clamp(((event.clientY - box.top) / box.height) * 100)}%`);
 }
 
-export function initInk(selector = '.action') {
+export function initInk(selector = '.action-disc') {
   const handle = (event) => {
     if (event.pointerType === 'touch') return;
     const element = event.target.closest?.(selector);

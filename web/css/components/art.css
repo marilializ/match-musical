@@ -1,7 +1,9 @@
 /*
- * Linguagem visual da marca, compartilhada: sulcos de vinil sobre o gradiente.
- * Aparece no card do grupo, na capa dos detalhes e na capa do perfil.
- * O elemento precisa ser posicionado e ter overflow: hidden.
+ * Linguagem visual da marca, compartilhada.
+ *   .vinyl     sulcos discretos sobre um gradiente (capa do perfil)
+ *   .disc-art  o vinil saindo do envelope (card de descoberta e capa dos detalhes);
+ *   .match-record  o mesmo par, um de cada lado, no "Deu match!" (celebration.css);
+ *              as cores --c1/--c2/--c3 de cada grupo ou pessoa vêm de ui/avatar.js
  */
 .vinyl::before {
   content: ""; position: absolute;
@@ -12,3 +14,29 @@
   pointer-events: none;
 }
 .vinyl-wide::before { width: 90%; right: -30%; top: -110%; } /* para capas largas e baixas */
+
+/* O par ocupa o maior tamanho que couber: lado S na altura e S × 1,32 na largura. */
+.disc-art { position: relative; container-type: size; }
+.disc-art > * {
+  --side: min(100cqh, 75.7cqw);
+  position: absolute; top: 50%;
+  height: var(--side); aspect-ratio: 1;
+  transform: translateY(-50%);
+}
+.disc-art .sleeve { left: 0; z-index: 1; }
+.disc-art .disc { left: calc(var(--side) * 0.32); }
+
+/* A capa e o vinil em si, também usados no "Deu match!" */
+.disc-art .sleeve, .match-record .sleeve {
+  border-radius: var(--radius-sleeve);
+  background: radial-gradient(circle at 0 100%, var(--c1) 0 38%, var(--c2) 38.2% 66%, var(--c3) 66.2%);
+  box-shadow: var(--sleeve-shadow);
+}
+.disc-art .disc, .match-record .disc {
+  border-radius: 50%;
+  background: repeating-radial-gradient(circle, var(--disc-groove) 0 2px, var(--disc-shine) 2px 3.5px);
+  box-shadow: var(--disc-edge), var(--disc-shadow);
+}
+
+/* Pontilhado de contracapa: liga a função ao nível (card e lista de vagas). */
+.leader { flex: 1 1 var(--space-4); min-width: var(--space-4); border-bottom: 3px dotted var(--color-leader); transform: translateY(-4px); }

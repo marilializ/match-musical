@@ -7,7 +7,7 @@
   max-width: min(calc(100vw - var(--space-8)), 440px);
   padding: var(--space-3) var(--space-5);
   border-radius: var(--radius-pill);
-  background: var(--color-toast); color: #fff;
+  background: var(--color-toast); color: var(--color-on-solid);
   -webkit-backdrop-filter: var(--material-blur); backdrop-filter: var(--material-blur);
   box-shadow: var(--shadow-lg);
   font: var(--text-subhead); font-weight: var(--weight-semibold);

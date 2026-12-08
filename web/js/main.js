@@ -13,6 +13,7 @@ import { reducedMotion } from './core/motion.js';
 import * as repo from './core/repo.js';
 import { initCelebration } from './features/celebration.js';
 import { initInk } from './ui/ink.js';
+import { initChoiceKeys } from './ui/choice-keys.js';
 import * as discover from './pages/discover/discover.js';
 import * as vagas from './pages/vagas/vagas.js';
 import * as matches from './pages/matches/matches.js';
@@ -55,10 +56,9 @@ function updateBadge() {
   badge.innerHTML = `${count}<span class="sr-only"> ${count === 1 ? 'novo' : 'novos'}</span>`;
 }
 
+/** Aviso discreto, só no modo demonstração (no celular ele fica no topo do Descobrir). */
 function updateConnection() {
-  const label = state.demo ? 'Demonstração' : 'Banco conectado';
-  connection.title = label; // na barra estreita só o ponto aparece
-  connection.innerHTML = `<span class="status-dot${state.demo ? '' : ' is-live'}"></span><span class="tabbar-status-text">${label}</span>`;
+  connection.hidden = !state.demo;
 }
 
 // Tocar de novo na aba atual volta ao topo (como no iOS).
@@ -72,6 +72,7 @@ tabbar.addEventListener('click', (event) => {
 for (const [name, page] of Object.entries(PAGES)) page.init(document.getElementById(`view-${name}`));
 initCelebration();
 initInk();
+initChoiceKeys();
 on('matches', updateBadge);
 on('data', updateConnection);
 window.addEventListener('hashchange', () => show(routeFromHash()));
@@ -79,5 +80,5 @@ window.addEventListener('resize', () => PAGES[state.route].onResize?.());
 
 show(routeFromHash());
 // Primeiro contato: nenhum aviso na frente dos cards. Se o banco não respondeu,
-// o status aparece discretamente na sidebar e em Perfil → Banco de dados.
+// o app entra em demonstração e avisa discretamente (topo do Descobrir ou navegação lateral).
 repo.load();

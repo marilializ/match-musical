@@ -57,7 +57,7 @@ export function openCreateProfileSheet() {
       ${textField({ id: 'cp-usuario', name: 'usuario', label: 'Nome de usuário', placeholder: 'Ex.: marina_costa', required: true, autocomplete: 'username', hint: 'Letras, números, ponto, hífen ou _.' })}
       ${textField({ id: 'cp-email', name: 'email', label: 'E-mail', placeholder: 'voce@exemplo.com', maxlength: 150, required: true, type: 'email', autocomplete: 'email', inputmode: 'email' })}
       <p class="form-note">${icon('info')}<span>Sem senha: quem usar este computador pode entrar no perfil.</span></p>
-      <p class="field-error" data-form-error hidden></p>
+      <p class="field-error" data-form-error role="alert" hidden></p>
     </form>`;
   const foot = '<button class="btn btn-primary btn-block" type="submit" form="create-profile-form"><span>Criar perfil</span></button>';
   const sheet = openSheet({ title: 'Criar perfil', body, foot });
@@ -93,7 +93,10 @@ export function openCreateProfileSheet() {
     const tipo = event.target.closest('[data-tipo]');
     if (tipo) {
       local.tipo = tipo.dataset.tipo;
-      tipo.parentElement.querySelectorAll('[data-tipo]').forEach((chip) => chip.setAttribute('aria-checked', String(chip === tipo)));
+      tipo.parentElement.querySelectorAll('[data-tipo]').forEach((chip) => {
+        chip.setAttribute('aria-checked', String(chip === tipo));
+        chip.tabIndex = chip === tipo ? 0 : -1;
+      });
     }
   });
 

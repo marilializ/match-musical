@@ -8,9 +8,10 @@ export const list = (rows, { compact = false, className = '' } = {}) =>
 
 /**
  * Uma linha. Com `attrs` (ex.: data-open-group="3") vira <button>; sem, é estática.
- * title/subtitle/subtitle2 são texto (escapados). leading/trailing são HTML.
+ * title/aside/subtitle/subtitle2 são texto (escapados). leading/foot/trailing são HTML.
+ * aside = dado curto ligado ao título por um pontilhado (nível da vaga).
  */
-export function row({ leading = '', title = '', subtitle = '', subtitle2 = '', subtitleHtml = '', trailing = '', chevron = false, attrs = '' } = {}) {
+export function row({ leading = '', title = '', aside = '', subtitle = '', subtitle2 = '', subtitleHtml = '', foot = '', trailing = '', chevron = false, attrs = '', className = '' } = {}) {
   const tag = attrs ? 'button' : 'div';
   const type = tag === 'button' ? ' type="button"' : '';
   const subs = [
@@ -18,11 +19,14 @@ export function row({ leading = '', title = '', subtitle = '', subtitle2 = '', s
     subtitle2 ? `<span class="row-sub">${esc(subtitle2)}</span>` : '',
   ].join('');
   const trail = trailing || chevron ? `<span class="row-trail">${trailing}${chevron ? icon('chevron', 'chev') : ''}</span>` : '';
-  return `<${tag} class="row"${type}${attrs ? ` ${attrs}` : ''}>${leading}<span class="row-main"><span class="row-title">${esc(title)}</span>${subs}</span>${trail}</${tag}>`;
+  const name = `<span class="row-title">${esc(title)}</span>`;
+  const heading = aside ? `<span class="row-track">${name}<i class="leader" aria-hidden="true"></i><span class="row-aside">${esc(aside)}</span></span>` : name;
+  const below = foot ? `<span class="row-foot">${foot}</span>` : '';
+  return `<${tag} class="row${className ? ` ${className}` : ''}"${type}${attrs ? ` ${attrs}` : ''}>${leading}<span class="row-main">${heading}${subs}${below}</span>${trail}</${tag}>`;
 }
 
-/** Ícone colorido quadrado (como em Ajustes). tint = qualquer cor ou var(--token). */
-export const rowIcon = (name, tint) => `<span class="row-icon" style="--tint:${tint}">${icon(name)}</span>`;
+/** Ícone quadrado no começo de uma linha de informação. Neutro: as cores ficam para o que decide. */
+export const rowIcon = (name) => `<span class="row-icon" aria-hidden="true">${icon(name)}</span>`;
 
 /** Esqueleto enquanto a lista carrega: a forma do conteúdo aparece antes dele. */
 export const skeletonList = (count = 3) => `<div class="group" aria-hidden="true">${'<div class="skeleton-row"></div>'.repeat(count)}</div>`;

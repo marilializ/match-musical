@@ -1,120 +1,240 @@
 /*
- * Card de grupo. A arte (gradiente + monograma + sulcos de vinil) é usada também na
- * capa da sheet de detalhes. A posição do card é escrita pelo JS (transform), nunca
- * por layout — mover com transform mantém o arrasto a 60/120 fps.
+ * Card de descoberta — a contracapa de um disco: o vinil saindo do envelope, quem é,
+ * o que procura (listado como faixas) e os gêneros. A posição do card é escrita pelo JS
+ * (transform), nunca por layout — mover com transform mantém o arrasto a 60/120 fps.
+ *
+ * O desenho se adapta ao espaço do deck (container "deck", ver pages/discover.css):
+ *   em pé    → capa em cima, ficando com a altura que sobrar; faixas com altura fixa
+ *   deitado  → capa à esquerda (--ratio-sleeve) e a ficha à direita, as duas com a mesma altura
+ *   baixo    → tudo um degrau menor
  */
 
 .card {
+  --card-pad: var(--space-4);
+  --card-gap: var(--space-3);
+  --art-min: var(--space-16);
+  --name: var(--text-name-xl);
+  --fact: var(--text-fact-l);
+  --track: var(--text-track-l);
+  --track-height: var(--size-field);
+  --track-pad: var(--space-2);
+  --tag: var(--text-tag);
+
   position: absolute; inset: 0;
   z-index: var(--z-card);
-  border-radius: var(--radius-2xl);
+  display: flex; flex-direction: column; gap: var(--card-gap);
+  padding: var(--card-pad);
+  border-radius: var(--radius-card);
   overflow: hidden;
-  color: var(--on-card);
-  background: #15131C;
-  box-shadow: var(--shadow-lg);
+  color: var(--color-label);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-card);
   touch-action: none;
   user-select: none; -webkit-user-select: none;
   cursor: grab;
   transition: opacity var(--dur-base) var(--ease);
 }
-.card::after { /* fio de contorno: separa a pilha de cards do fundo escuro */
+.card::after { /* fio de contorno: separa a pilha de cards do fundo */
   content: ""; position: absolute; inset: 0;
   border-radius: inherit;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 0 0 1px var(--color-separator);
   pointer-events: none;
 }
+.card.has-long-name { --name: var(--text-name-m); }
+.card.has-very-long-name { --name: var(--text-name-s); --track: var(--text-track-m); --card-gap: var(--space-2); }
 .card.is-dragging { cursor: grabbing; }
 .card[data-depth="1"], .card[data-depth="2"] { box-shadow: var(--shadow-md); }
 .card[data-depth="2"] { opacity: 0; }
 .card.is-entering { animation: fade-in var(--dur-moderate) var(--ease-out); }
 .card:focus-visible { outline-offset: 4px; }
 
-.cover {
-  position: absolute; inset: 0;
-  background:
-    radial-gradient(120% 80% at 15% 5%, var(--c1) 0%, transparent 60%),
-    radial-gradient(90% 70% at 100% 35%, var(--c2) 0%, transparent 65%),
-    linear-gradient(170deg, var(--c3) 0%, #0B0A10 92%);
-}
-.cover::after { /* véu que garante contraste do texto */
-  content: ""; position: absolute; inset: 40% 0 0 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.36) 55%, transparent 100%);
-}
-.monogram {
-  position: absolute; left: var(--space-5); top: var(--space-16);
-  font: var(--weight-heavy) 8rem/1 var(--font-display);
-  letter-spacing: -0.06em;
-  color: rgba(255, 255, 255, 0.16);
-}
+.card .disc-art { flex: 1 1 0; min-height: var(--art-min); }
 
-.card-top {
-  position: absolute; top: var(--space-4); left: var(--space-4); right: var(--space-4);
-  display: flex; justify-content: space-between; align-items: center;
+/* ---------- Quem é (também na capa dos detalhes) ---------- */
+.card-id { flex: none; display: grid; gap: var(--space-1); min-width: 0; }
+.card-where {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-4);
+  font: var(--fact, var(--text-fact-l)); font-weight: var(--weight-medium);
+  color: var(--color-label-2);
 }
-.glass-pill {
-  display: inline-flex; align-items: center; gap: var(--space-1);
-  height: 28px; padding: 0 var(--space-3);
+.card-where span { display: inline-flex; align-items: center; gap: var(--space-1); min-width: 0; overflow-wrap: anywhere; }
+.card-where .icon { width: var(--size-icon-sm); height: var(--size-icon-sm); }
+.card-name { font: var(--name, var(--text-name-xl)); letter-spacing: var(--tracking-tight); text-wrap: balance; overflow-wrap: break-word; }
+
+/* ---------- Faixas: o que procura (grupo) ou o que toca (músico) ---------- */
+/* encolhe se faltar altura (texto muito ampliado): o rodapé e o "Ver mais" nunca saem do card */
+.card-tracks { flex: 0 1 auto; min-width: 0; min-height: 0; overflow: hidden; }
+.card-tracks-label { padding-bottom: var(--space-1); font: var(--fact); color: var(--color-label-2); }
+.card-track {
+  display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; gap: 0 var(--space-2);
+  min-height: var(--track-height);
+  padding: var(--track-pad) 0;
+  border-top: 1px solid var(--color-line);
+}
+.card-track b { min-width: 0; font: var(--track); overflow-wrap: anywhere; }
+.card-track-level { font: var(--fact); color: var(--color-label-2); }
+.card-rest { padding-top: var(--space-1); border-top: 1px solid var(--color-line); font: var(--fact); color: var(--color-accent-text); }
+.card-fit { display: flex; align-items: center; gap: var(--space-2); padding-top: var(--space-1); font: var(--fact); font-weight: var(--weight-bold); color: var(--color-like-text); }
+.card-fit .icon { width: var(--size-icon-sm); height: var(--size-icon-sm); stroke-width: 3; }
+
+/* ---------- Rodapé: gêneros lado a lado e "Ver mais" ---------- */
+.card-foot {
+  flex: none; min-width: 0;
+  display: flex; align-items: center; gap: var(--space-2);
+  margin-top: auto; /* se sobrar altura (nome longo em tela baixa), o rodapé fica embaixo */
+  padding-top: var(--card-gap);
+  border-top: 3px solid transparent;
+  border-image: var(--gradient-brand) 1;
+}
+.card-tags { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); }
+.card-tags li {
+  max-width: 100%; padding: 0 var(--space-3);
+  border: 1px solid var(--color-control-border);
   border-radius: var(--radius-pill);
-  font: var(--text-caption);
-  color: var(--on-card);
-  background: var(--material-on-card);
-  -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+  font: var(--tag);
+  overflow-wrap: anywhere;
 }
-.glass-pill .icon { width: 14px; height: 14px; stroke-width: 2.5; }
-.card-info { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: var(--space-2); padding: var(--space-5); }
-.card-title-row { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--space-3); }
-.card-name { font: var(--text-title-1); letter-spacing: var(--tracking-tight); text-wrap: balance; }
-.card-meta { display: flex; align-items: center; gap: var(--space-1); font: var(--text-subhead); color: var(--on-card-2); }
-.card-meta .icon { width: 16px; height: 16px; }
-.card-tags { display: flex; flex-wrap: wrap; gap: var(--space-2); }
-.card-tags .glass-pill { background: rgba(255, 255, 255, 0.16); } /* sobre o véu escuro, vidro claro */
-
-/* "Saiba mais": só o ícone no celular; ícone + texto quando há espaço */
 .card-more {
-  flex: none;
-  min-width: var(--size-hit); height: var(--size-hit);
+  flex: none; margin-left: auto;
+  min-width: var(--size-hit); height: var(--size-hit); padding: 0 var(--space-4) 0 var(--space-3);
   display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
   border-radius: var(--radius-pill);
   font: var(--text-subhead); font-weight: var(--weight-semibold);
   white-space: nowrap;
-  color: var(--on-card);
-  background: rgba(255, 255, 255, 0.16); /* vidro claro: aparece sobre o véu escuro */
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+  color: var(--color-label);
+  background: var(--color-fill);
   transition: transform var(--dur-instant) var(--ease-out), background-color var(--dur-fast) var(--ease);
 }
 .card-more .icon { width: 20px; height: 20px; }
-.card-more-label { display: none; }
 .card-more:active { transform: scale(var(--press-scale-strong)); }
-.card-more[aria-expanded="true"] { background: rgba(255, 255, 255, 0.28); }
-@media (min-width: 768px) {
-  .card-more { height: 36px; padding: 0 var(--space-4) 0 var(--space-3); }
-  .card-more-label { display: inline; }
-}
-@media (hover: hover) { .card-more:hover { background: rgba(255, 255, 255, 0.24); } }
+.card-more[aria-expanded="true"] { background: var(--color-inverse); color: var(--color-on-inverse); }
+@media (hover: hover) { .card-more[aria-expanded="false"]:hover, .card-more:not([aria-expanded]):hover { background: var(--color-fill-strong); } }
 
-/* Carimbos: a opacidade acompanha o arrasto e mostra o que vai acontecer ao soltar */
+/* ---------- Carimbos: a opacidade acompanha o arrasto e mostra o que vai acontecer ---------- */
 .stamp {
-  position: absolute; top: var(--space-12);
+  position: absolute; top: var(--space-12); z-index: 2;
   padding: 0 var(--space-3);
   border: 4px solid currentColor;
   border-radius: var(--radius-md);
-  font: var(--weight-heavy) 2rem/2.75rem var(--font-display);
+  font: var(--text-stamp);
   letter-spacing: 0.04em;
   text-transform: uppercase;
   white-space: nowrap;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--color-surface); /* sólido: lê bem sobre qualquer capa */
   opacity: 0;
   pointer-events: none;
 }
-.stamp-like { left: var(--space-6); color: var(--card-like); transform: rotate(-12deg); }
-.stamp-nope { right: var(--space-6); color: var(--card-nope); transform: rotate(12deg); }
-.stamp-super { left: 50%; top: auto; bottom: 40%; color: var(--card-super); transform: translateX(-50%) rotate(-6deg); }
+.stamp-like { left: var(--space-6); color: var(--color-like); transform: rotate(-12deg); }
+.stamp-nope { right: var(--space-6); color: var(--color-nope); transform: rotate(12deg); }
+/* mais baixo que os outros: o card sobe durante o arraste e o carimbo precisa continuar na tela */
+.stamp-super { left: 50%; top: 28%; color: var(--color-super); transform: translateX(-50%) rotate(-6deg); }
 
 .skeleton-card {
   position: absolute; inset: 0;
-  border-radius: var(--radius-2xl);
+  border-radius: var(--radius-card);
   background: var(--color-fill);
   animation: pulse 1.6s ease-in-out infinite;
+}
+
+/* ---------- Deck baixo (o card deitado tem as próprias regras, mais abaixo) ---------- */
+@container deck (max-height: 540px) and ((orientation: portrait) or (max-width: 659.98px)) {
+  .card {
+    --card-pad: var(--space-3); --card-gap: var(--space-2);
+    --name: var(--text-name-l);
+    --track: var(--text-track-m); --track-height: var(--space-10); --track-pad: var(--space-1);
+  }
+  .card.has-long-name { --name: var(--text-name-s); }
+  .card.has-very-long-name { --name: var(--text-name-xs); --fact: var(--text-fact-m); --track: var(--text-track-s); --track-height: var(--space-6); --tag: var(--text-tag-s); --art-min: var(--space-12); }
+}
+@container deck (max-height: 410px) and ((orientation: portrait) or (max-width: 659.98px)) {
+  .card {
+    --card-gap: var(--space-1); --art-min: 0px;
+    --name: var(--text-name-s); --fact: var(--text-fact-m);
+    --track: var(--text-track-s); --track-height: var(--space-6); --track-pad: 0px; --tag: var(--text-tag-s);
+  }
+  .card.has-long-name { --name: var(--text-name-xs); }
+  .card.has-very-long-name { --name: var(--text-name-xxs); --card-gap: var(--space-1); }
+  .card-tracks-label { padding-bottom: 0; }
+  .card-rest, .card-fit { padding-top: 0; }
+}
+@container deck (max-width: 300px) {
+  .stamp { top: var(--space-2); border-width: 3px; font: var(--text-stamp-s); }
+  .stamp-like { left: var(--space-3); }
+  .stamp-nope { right: var(--space-3); }
+  .stamp-super { top: 20%; }
+}
+
+/* ---------- Deck deitado (contracapa aberta) ---------- */
+@container deck (min-width: 660px) and (orientation: landscape) {
+  .card {
+    --card-pad: var(--space-6);
+    --track: var(--text-track-xl); --track-height: calc(var(--space-12) + var(--space-2));
+    display: grid;
+    grid-template-columns: var(--ratio-sleeve) minmax(0, 1fr);
+    /* o texto ocupa só a própria altura, no meio do card, e a capa acompanha essa altura;
+       a linha das faixas é a que encolhe se faltar espaço (o "Ver mais" nunca sai) */
+    grid-template-rows: auto minmax(0, max-content) auto;
+    align-content: center;
+    gap: var(--card-gap) var(--space-8);
+  }
+  .card .disc-art { grid-column: 1; grid-row: 1 / -1; min-height: 0; }
+  /* a capa acompanha a altura do texto; se a coluna for estreita para isso, o disco aparece menos */
+  .card .disc-art > * { --side: min(100cqh, 89cqw); }
+  .card .disc-art .disc { left: min(var(--side) * 0.32, 100cqw - var(--side)); }
+  .card-id { grid-column: 2; grid-row: 1; }
+  .card-tracks { grid-column: 2; grid-row: 2; align-self: start; max-height: 100%; }
+  .card-foot { grid-column: 2; grid-row: 3; margin-top: 0; }
+  /* Os carimbos ficam sobre a capa, sem tapar o nome. O "Passar" vai o mais à direita que dá:
+     o card sai pela esquerda e o carimbo precisa continuar à vista até a decisão valer. */
+  .stamp-like { left: var(--space-12); }
+  .stamp-nope { right: calc(100% - var(--ratio-sleeve) - var(--space-8)); }
+  .stamp-super { left: calc(var(--ratio-sleeve) / 2); }
+}
+@container deck (min-width: 660px) and (max-width: 900px) and (orientation: landscape) {
+  .stamp { border-width: 3px; font: var(--text-stamp-s); }
+}
+/* deitado, porém estreito (tablet pequeno): menos respiro entre as colunas e nome longo menor */
+@container deck (min-width: 660px) and (max-width: 740px) and (orientation: landscape) {
+  .card { gap: var(--card-gap) var(--space-5); --track: var(--text-track-m); --track-height: var(--size-hit); }
+  .card.has-very-long-name { --name: var(--text-name-xs); --fact: var(--text-fact-m); --track: var(--text-track-s); --track-height: var(--space-10); --tag: var(--text-tag-s); }
+}
+@container deck (min-width: 660px) and (orientation: landscape) and (max-height: 360px) {
+  .card {
+    --card-pad: var(--space-3); --card-gap: var(--space-1);
+    --name: var(--text-name-s); --fact: var(--text-fact-m);
+    --track: var(--text-track-s); --track-height: var(--space-6); --track-pad: 0px; --tag: var(--text-tag-s);
+  }
+  .card.has-long-name, .card.has-very-long-name { --name: var(--text-name-xs); --track: var(--text-track-s); --track-height: var(--space-6); }
+  .card-tracks-label { padding-bottom: 0; }
+  .card-tracks { display: flex; flex-wrap: wrap; gap: 0 var(--space-4); }
+  .card-tracks-label, .card-tracks ul { flex-basis: 100%; }
+  .card-rest, .card-fit { padding-top: 0; border-top: 0; }
+  .card.has-very-long-name { --card-pad: var(--space-2); --track-height: var(--space-5); }
+  .stamp { top: var(--space-4); }
+  .stamp-nope { right: 50%; }
+  .stamp-super { top: 20%; }
+}
+
+/*
+ * Texto ampliado. As medidas em rem crescem junto com a fonte do navegador, então estas regras
+ * só valem quando o texto fica grande em relação ao card (nunca com o texto em 100%).
+ * Saem a capa (decorativa) e os gêneros, que continuam em "Ver mais"; os títulos descem um degrau.
+ */
+@container deck (max-width: 17rem) {
+  .card {
+    --card-pad: var(--space-3); --card-gap: var(--space-2); --art-min: 0px;
+    --name: var(--text-name-s); --track: var(--text-track-m); --track-height: 0px; --track-pad: var(--space-1);
+  }
+  .card.has-long-name, .card.has-very-long-name { --name: var(--text-name-xs); }
+  .card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .card.has-very-long-name .card-name { -webkit-line-clamp: 2; }
+  .card-tags { visibility: hidden; height: 0; overflow: hidden; }
+}
+@container deck (min-width: 660px) and (orientation: landscape) and (max-width: 31rem) {
+  .card { --card-pad: var(--space-3); --card-gap: var(--space-2); --name: var(--text-name-s); --track: var(--text-track-m); --track-height: 0px; --track-pad: var(--space-1); }
+  .card.has-long-name, .card.has-very-long-name { --name: var(--text-name-xs); }
+  .card-name { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .card-tags { visibility: hidden; height: 0; overflow: hidden; }
 }
 
 @media (prefers-reduced-motion: reduce) {

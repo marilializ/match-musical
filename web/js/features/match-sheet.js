@@ -1,5 +1,6 @@
 /**
- * Sheet de um match: conversa, participação no grupo e histórico de situação.
+ * Sheet de um match: a conversa, o perfil de quem está do outro lado e a participação no grupo.
+ * O cabeçalho fica fixo; "Entrar no grupo" fica longe de "Enviar" porque vale na hora e não volta.
  *   perfil de músico + match com grupo → "Entrar no grupo" (a função é a sua)
  *   perfil de grupo + match com músico → "Adicionar ao grupo" (a função é a do músico)
  */
@@ -12,10 +13,8 @@ import { openSheet } from '../ui/sheet.js';
 import { icon } from '../ui/icon.js';
 import { avatar } from '../ui/avatar.js';
 import { statusPill } from '../ui/pill.js';
-import { list, row, rowIcon, skeletonList } from '../ui/list.js';
 import { announce } from '../ui/toast.js';
 import { setBusy } from '../ui/busy.js';
-import { logRow } from './rows.js';
 import { openGroupSheet } from './group-sheet.js';
 import { openMusicianSheet } from './musician-sheet.js';
 
@@ -54,13 +53,13 @@ function convertBlock(match) {
   // A função vem preenchida com a categoria do músico: o sistema já sabe, a pessoa só confirma.
   return `
     <form class="convert" data-convert-form novalidate>
-      <div>
-        <label class="field-label" for="role-${match.id}">${esc(text.label)}</label>
+      <label class="field-label" for="role-${match.id}">${esc(text.label)}</label>
+      <div class="convert-row">
         <input class="field" id="role-${match.id}" name="role" maxlength="100" autocomplete="off" enterkeyhint="go"
                placeholder="Ex.: Guitarrista" value="${esc(text.role)}" aria-describedby="role-error-${match.id}">
-        <p class="field-error" id="role-error-${match.id}" hidden></p>
+        <button class="btn btn-secondary" type="submit"><span>${esc(text.button)}</span></button>
       </div>
-      <button class="btn btn-primary btn-block" type="submit"><span>${esc(text.button)}</span></button>
+      <p class="field-error" id="role-error-${match.id}" role="alert" hidden></p>
     </form>`;
 }
 
@@ -68,10 +67,10 @@ function convertBlock(match) {
 function otherLink(match) {
   if (match.otherIsGroup) {
     const group = groupById(match.otherId);
-    return group ? { title: 'Grupo', label: 'Ver perfil do grupo', attrs: `data-open-group="${group.id}"`, icon: 'users' } : null;
+    return group ? { label: 'Ver perfil do grupo', attrs: `data-open-group="${group.id}"`, icon: 'users' } : null;
   }
   const musician = musicianById(match.otherId);
-  return musician ? { title: 'Músico', label: 'Ver perfil do músico', attrs: `data-open-musician="${musician.id}"`, icon: 'person' } : null;
+  return musician ? { label: 'Ver perfil do músico', attrs: `data-open-musician="${musician.id}"`, icon: 'person' } : null;
 }
 
 export function openMatchSheet(matchId, { focusChat = false } = {}) {
@@ -79,28 +78,29 @@ export function openMatchSheet(matchId, { focusChat = false } = {}) {
   if (!match) return null;
   const link = otherLink(match);
   const body = `
-    <div class="match-head">
-      ${avatar(match.otherId, match.name, { size: 'md' })}
-      <h2>${esc(match.name)}</h2>
-      <p>${esc(match.created ? `Match desde ${match.created}` : 'Match')}</p>
-      <div data-status>${statusPill(match.status)}</div>
-    </div>
-    <h3 class="section-title">Conversa</h3>
-    <div class="chat-messages" data-messages role="log" aria-live="polite" aria-label="Mensagens da conversa"><p class="footnote">Carregando conversa…</p></div>
-    <form class="chat-form" data-chat-form>
-      <label class="sr-only" for="chat-text-${match.id}">Mensagem para ${esc(match.name)}</label>
-      <textarea class="field" id="chat-text-${match.id}" name="content" rows="2" maxlength="2000" placeholder="Escreva uma mensagem…" required></textarea>
-      <button class="btn btn-primary" type="submit"><span>Enviar</span></button>
-      <p class="field-error" data-chat-error hidden></p>
-    </form>
-    <div data-convert>${convertBlock(match)}</div>
-    ${link ? `<h3 class="section-title">${link.title}</h3>${list([row({ leading: rowIcon(link.icon, 'var(--color-super)'), title: link.label, chevron: true, attrs: link.attrs })], { compact: true })}` : ''}
-    <h3 class="section-title">Histórico</h3>
-    <div data-log>${skeletonList(2)}</div>`;
+    <div class="match-layout">
+      <div class="match-side">
+        ${link ? `<button class="btn btn-secondary btn-compact match-profile" type="button" ${link.attrs}><span>${icon(link.icon)}${link.label}</span></button>` : ''}
+        <div data-convert>${convertBlock(match)}</div>
+      </div>
+      <section class="match-chat" aria-labelledby="chat-title-${match.id}">
+        <h3 class="sr-only" id="chat-title-${match.id}">Conversa</h3>
+        <div class="chat-messages" data-messages role="log" aria-live="polite" aria-label="Mensagens da conversa" tabindex="0"><p class="footnote">Carregando conversa…</p></div>
+        <form class="chat-form" data-chat-form>
+          <label class="sr-only" for="chat-text-${match.id}">Mensagem para ${esc(match.name)}</label>
+          <textarea class="field" id="chat-text-${match.id}" name="content" rows="2" maxlength="2000" placeholder="Escreva uma mensagem…" required></textarea>
+          <button class="btn btn-primary" type="submit"><span>Enviar</span></button>
+          <p class="field-error" data-chat-error role="alert" hidden></p>
+        </form>
+      </section>
+    </div>`;
 
   let poll;
   let offUser;
-  const sheet = openSheet({ label: `Match com ${match.name}`, body, className: 'sheet-match',
+  const sheet = openSheet({
+    title: match.name, label: `Match com ${match.name}`, body, className: 'sheet-match',
+    lead: avatar(match.otherId, match.name),
+    sub: `<p class="match-meta"><span>${esc(match.created ? `Match desde ${match.created}` : 'Match')}</span><span data-status>${statusPill(match.status)}</span></p>`,
     onClose: () => { clearInterval(poll); offUser?.(); },
   });
   const user = state.userId;
@@ -126,7 +126,6 @@ export function openMatchSheet(matchId, { focusChat = false } = {}) {
     if (event.target.closest('[data-chat-retry]')) fillChat(sheet, match);
   });
   fillChat(sheet, match);
-  fillLog(sheet, match);
   if (focusChat) requestAnimationFrame(() => sheet.el.querySelector('[data-chat-form] textarea')?.focus());
   return sheet;
 }
@@ -204,21 +203,8 @@ async function convert(sheet, match, form) {
     sheet.el.querySelector('[data-status]').innerHTML = statusPill('Convertido');
     haptic(12);
     announce(isGroupProfile() ? done : `Você entrou no grupo ${match.name}`);
-    fillLog(sheet, match);
   } catch (err) {
     setBusy(button, false);
     showError(errorMessage(err));
-  }
-}
-
-async function fillLog(sheet, match) {
-  const box = sheet.el.querySelector('[data-log]');
-  try {
-    const rows = await repo.matchLog({ match: match.id });
-    if (!sheet.isOpen) return;
-    if (rows === null) box.innerHTML = '<p class="footnote">Histórico indisponível agora.</p>';
-    else box.innerHTML = rows.length ? list(rows.map((entry) => logRow(entry)), { compact: true }) : '<p class="footnote">Nenhuma mudança ainda.</p>';
-  } catch (error) {
-    if (sheet.isOpen) box.innerHTML = `<p class="footnote">${esc(errorMessage(error))}</p>`;
   }
 }
